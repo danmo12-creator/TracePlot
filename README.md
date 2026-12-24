@@ -16,12 +16,18 @@ You have a screenshot from a paper and a table from a simulation. Where do the t
 
 ## Bring your own plot
 
-- **Paste or drop** a PNG, JPEG or WebP. Crop to a single Cartesian plot. For a PDF, capture a high-resolution screenshot.
+- **Import** a PDF or drop a PNG, JPEG or WebP. You can also paste a screenshot. Work with one Cartesian plot at a time.
 - **Calibrate** two known ticks on each axis. Check the proposed frame and type the actual readings. Choose linear or base-10 logarithmic independently. Reversed and tilted axes work.
 - **Trace** one color at a time. Use the eyedropper and mask the legend with **M**. Decrease spacing for narrow peaks. A new trace replaces that curve’s points, including manual edits.
 - **Review** orange marks and missing values. Select a row to find a point, drag to adjust it, or use **P** to add one. **Copy X,Y** puts two tab-separated columns on the clipboard.
 - **Compare** with a CSV, TSV, TXT or DAT file, or paste two columns. Use the same units. The first two columns must be numeric X and Y, with distinct X. Leading text headers and `%` or `#` comment lines are accepted. See [reference.csv](examples/reference.csv).
 - **Keep a record** in **Export → Source & notes**. Record the DOI, panel, units, reference source and any judgment calls. Save before closing the tab. The app holds the current project in memory.
+
+## From paper to plot
+
+Drop a local PDF, pick a page and drag around one panel, including both axes and their tick labels. Start at 300 dpi. Choose 150 dpi for large plots or 450 dpi for fine vector lines. Redraw the box if necessary, then select **Import selection** and check the calibration. **Cancel** keeps the current project.
+
+The browser renders the selection locally. Only the selected image and its page-based filename enter the project. The paper stays on your device. The file limit is 96 MiB and the crop must fit within 20 megapixels and 24–10,000 pixels per side. Increasing dpi cannot recover missing scan detail. For password-protected files, missing glyphs or incorrectly rendered images, close the dialog and paste a screenshot from your PDF viewer.
 
 ## What travels with the data?
 
@@ -63,7 +69,7 @@ The checker reads `data.csv`, interpolates the supplied reference independently 
 
 ## Contribute
 
-The app uses browser APIs and has no runtime dependencies. Edit `src/` and regenerate the single-file distribution with Node.js 22+.
+The app bundles [PDF.js](vendor/pdfjs/README.md) and loads it on the first PDF import. Edit `src/` and regenerate the single-file distribution with Node.js 22+. No package install is required for this build.
 
 ```sh
 node build.mjs
@@ -76,4 +82,4 @@ node build.mjs --check
 - [Browser checks](docs/method.md#browser-checks) exercise both languages, local imports, downloads, undo, project reopening and a mobile viewport.
 - For a tracing bug, please include a shareable minimal crop or synthetic example, axis readings, color, spacing and the expected result. Keep confidential figures and unpublished data out of public issues.
 
-[MIT license](LICENSE) · The license applies to the software and included synthetic examples.
+[MIT license](LICENSE) for TracePlot and its synthetic examples. The bundled PDF.js modules use the [Apache 2.0 license](vendor/pdfjs/LICENSE).

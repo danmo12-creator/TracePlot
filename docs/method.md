@@ -80,9 +80,18 @@ The default build and tests use Node.js alone. For an optional end-to-end check,
 ```sh
 npm install --no-save --package-lock=false puppeteer-core
 node tools/browser-smoke.mjs
+node tools/pdf-smoke.mjs
 ```
 
 The test opens the committed HTML via a local file URL and writes downloads to a fresh subdirectory of `artifacts/`. It checks the demo, largest residual, undo, notes, the test figure and its reference, export, project reopening, viewport width at 390 px and absence of HTTP requests. To check the Chinese-first build instead, run `node build.mjs --zh TracePlot.local.html` followed by `node tools/browser-smoke.mjs TracePlot.local.html`.
+
+The PDF check builds synthetic files locally. It exercises page selection, reverse dragging, DPI changes, output size and color, cancellation, malformed input, a narrow viewport and a trace against the reference CSV. It also checks that no HTTP requests occur. Run `node tools/pdf-smoke.mjs TracePlot.local.html` for the Chinese build.
+
+## PDF rendering
+
+The preview is capped at 1,500 pixels on its longer side. The selection is stored as fractions of the displayed page. At import, TracePlot rounds the bounds outward and renders at the selected dpi directly into a crop-sized canvas. Sampling still uses image pixels, so changing dpi can change the number of samples. Check ticks and lines against the original before measuring.
+
+The [bundled renderer](../vendor/pdfjs/README.md) runs locally and can fall back to the main thread on file URLs. Complex pages may take time. External font packs, character maps and optional WebAssembly decoders are not included. Large embedded images above 40 megapixels may be omitted. Use a screenshot when the preview differs from the original.
 
 ## Practical limits
 

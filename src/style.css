@@ -73,6 +73,17 @@ td .flag{font:12px "Segoe UI",sans-serif;display:inline-flex;align-items:center;
 .popup{position:fixed;padding:6px;z-index:20;min-width:165px;max-width:94vw}.popup button{justify-content:flex-start;width:100%;display:flex;gap:11px;min-height:36px}.popup hr{border:none;border-top:1px solid var(--edge)}
 dialog{width:min(458px,94vw);padding:24px;box-shadow:0 14px 60px #09193535;max-height:90vh}
 dialog::backdrop{background:#13234254}dialog[open]{animation:appear .16s ease-out}
+dialog[open]:has(#pdfStage){width:min(850px,96vw);padding:18px;max-height:96dvh}
+#pdfBar,#pdfFoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;font-size:13px}
+#pdfBar input#pdfPage{width:64px;margin:0;text-align:center;padding:5px}
+#pdfBar select{margin-left:auto;width:auto}
+#pdfBar button{font-size:21px;line-height:1}
+#pdfStage{display:grid;place-items:center;height:clamp(210px,55dvh,740px);background:#e8edf5;border:1px solid var(--edge);border-radius:9px;overflow:hidden;container-type:size}
+#pdfSheet{position:relative;overflow:hidden;box-shadow:var(--shadow)}
+#pdfPreview{display:block;max-width:100cqw;max-height:100cqh;touch-action:none;cursor:crosshair}
+#pdfBox{position:absolute;pointer-events:none;outline:2px solid var(--blue);box-shadow:0 0 0 1500px #10244866}
+#pdfFoot{justify-content:space-between;color:var(--muted);font-variant-numeric:tabular-nums}
+#pdfFoot+.actions{margin-top:4px}
 @keyframes appear{from{opacity:0;transform:translateY(6px)}}dialog h2{font-size:18px}dialog p,.note{font-size:13px;line-height:1.6;color:#536681;margin:10px 0}
 dialog .actions,.calactions{justify-content:flex-end;margin-top:20px}dialog input:not([type=color]),textarea{width:100%;margin:10px 0}textarea{resize:vertical;display:block}
 .drop{border:1.5px dashed #a5b8e0;border-radius:10px;background:#f5f8ff;display:flex;flex-direction:column;gap:10px;width:100%;min-height:140px;white-space:normal;margin:20px 0 12px;color:var(--blue)}
