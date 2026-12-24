@@ -198,10 +198,10 @@ export function parseReference(text) {
 export function interpolate(rows,x) {
   if(!rows?.length || !Number.isFinite(x)) return null
   const first=rows[0], last=rows.at(-1)
-  const eps=Number.EPSILON*16*Math.max(Math.abs(first.x),Math.abs(last.x),Math.abs(x))
-  if (x<first.x-eps || x>last.x+eps) return null
-  if (x<=first.x) return first.y
-  if (x>=last.x) return last.y
+  // Only the nearby endpoint sets the roundoff allowance, even across many decades.
+  const rtol=16*Number.EPSILON
+  if (x<=first.x) return first.x-x<=rtol*Math.abs(first.x) ? first.y : null
+  if (x>=last.x) return x-last.x<=rtol*Math.abs(last.x) ? last.y : null
   let lo=0, hi=rows.length-1
   while(hi-lo>1) {
     const mid=(hi+lo)>>1

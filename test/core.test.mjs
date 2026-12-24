@@ -70,6 +70,25 @@ test('reference input handles COMSOL comments, headers, tabs, semicolons and sci
   assert.throws(()=>parseReference('1,2\n1,4'))
   assert.throws(()=>parseReference('1,2\n2,'))
 })
+test('a distant reference endpoint cannot extend the comparison domain',()=>{
+  const positive=parseReference('1e-6,1\n1e12,1')
+  const negative=parseReference('-1e12,1\n-1e-6,1')
+  assert.equal(interpolate(positive,0),null)
+  assert.equal(interpolate(negative,0),null)
+  assert.equal(interpolate(parseReference('0,1\n1e6,1'),-1e-9),null)
+  // Allow roundoff at the endpoint itself, e.g. 0.1 + 0.2.
+  assert.equal(interpolate(parseReference('0,1\n0.3,2'),0.1+0.2),2)
+  assert.equal(interpolate(parseReference('-0.3,2\n0,1'),-(0.1+0.2)),2)
+})
+test('out-of-range samples stay out of residual statistics and CSV comparisons',()=>{
+  const curve={name:'Test',ref:parseReference('1e-6,1\n1e12,1'),
+    points:[{x:40,y:350,kind:'manual'},{x:100,y:50,kind:'manual'}]}
+  const rows=readings(curve,calibration(axes))
+  assert.equal(rows[0].x,0)
+  assert.deepEqual(metrics(rows),{n:1,mae:0,rmse:0,bias:0})
+  const first=table({axes,curves:[curve]}).split('\r\n')[1]
+  assert.deepEqual(first.split(',').slice(7,9),['',''])
+})
 test('metrics use signed residuals and skip unmatched and missing values',()=>{
   const stats=metrics([{delta:1},{delta:-3},{delta:null},{delta:NaN}])
   assert.deepEqual(stats,{n:2,mae:2,rmse:Math.sqrt(5),bias:-1})
