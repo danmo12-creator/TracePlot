@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Extract data from scientific figures, compare simulations and export an auditable research bundle. Works entirely offline.">
+<title>TracePlot · Figure digitizer</title>
+<style>/* STYLE */</style>
+</head>
+<body>
+<header id="header"></header>
+<main>
+<section class="desk">
+  <nav id="tools"></nav>
+  <div id="stage" tabindex="0">
+    <canvas id="board"></canvas>
+    <div id="hint" hidden></div>
+    <div id="status"></div>
+    <canvas id="loupe" width="151" height="151" hidden></canvas>
+  </div>
+  <div id="dataPane">
+    <div id="grip"></div>
+    <div id="tabs"></div>
+    <div id="grid"></div>
+  </div>
+</section>
+<aside id="side"></aside>
+</main>
+<div class="popup" id="menu" hidden></div>
+<div id="notice" role="status" hidden></div>
+<input id="file" type="file" accept=".png,.jpg,.jpeg,.webp,.json" hidden>
+<input id="reference" type="file" accept=".csv,.txt,.tsv,.dat" hidden>
+<dialog id="modal"></dialog>
+<script type="module">
+/* SCRIPT */
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.trace.json
+*_trace.zip
+*_replot.py
+*.local.html
+.env
+.venv/
+artifacts/

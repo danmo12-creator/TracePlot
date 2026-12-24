@@ -1,0 +1,23 @@
+import {readFileSync, writeFileSync} from 'node:fs'
+
+const source = name => readFileSync(new URL('src/' + name, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+// Importable modules share a scope in the portable file. Browser code has no file:// imports.
+const code = ['core', 'outputs', 'icons', 'demo', 'app', 'desk', 'actions']
+  .map(name => source(name + '.mjs').replace(/^import .*? from .+$/gm, '').replace(/^export /gm, ''))
+  .join('\n')
+const html = source('template.html')
+  .replace('/* STYLE */', () => source('style.css'))
+  .replace('/* SCRIPT */', () => code)
+const file = new URL('index.html', import.meta.url)
+const [option, output] = process.argv.slice(2)
+
+if (option === '--check') {
+  if (readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== html)
+    throw Error('Run node build.mjs and commit index.html')
+} else if (option === '--zh' && output) {
+  writeFileSync(output, html.replace('<html lang="en">', '<html lang="zh-CN">'))
+} else if (!option) {
+  writeFileSync(file, html)
+} else {
+  throw Error('Usage is node build.mjs [--check | --zh OUTPUT.html]')
+}

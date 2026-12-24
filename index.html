@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Extract data from scientific figures, compare simulations and export an auditable research bundle. Works entirely offline.">
+<title>TracePlot · Figure digitizer</title>
+<style>*{box-sizing:border-box} :root{font:14px "Segoe UI",system-ui,"Microsoft Yahei",sans-serif;color:#19263c;--blue:#245ce5;--muted:#63728b;--edge:#e0e5ef;--soft:#f4f7fb;--pale:#edf3ff;--pane:clamp(164px,23vh,290px);--shadow:0 8px 28px #16284717,0 2px 6px #16284709}
+body{margin:0;display:flex;flex-direction:column;height:100dvh;min-height:540px;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:1px solid transparent;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;font-weight:550;font-size:13px;line-height:1.3;min-height:33px;border-radius:7px;padding:6px 10px;transition:background .13s,border-color .13s;white-space:nowrap}
+button:hover{background:#eef2f9}button:active{background:#e1e8f6}button:disabled{opacity:.38;pointer-events:none}button svg{flex:none}
+button.on,.on:hover{background:#e6efff;color:#1557ed}
+button.primary{background:var(--blue);color:white;box-shadow:0 1px 2px #20409b2b,inset 0 1px 0 #ffffff17;border-color:#1e54d5}
+button.primary:hover{background:#154ad0}button.outline,input,select,textarea{border:1px solid #d7dfeb;border-radius:7px;background:white;box-shadow:0 1px 2px #182e4906}
+button.outline:hover{background:var(--soft);border-color:#bdcbe0}
+button.small{padding:3px 7px;min-height:27px;font-size:12px;gap:4px}button.square{padding:6px;min-width:33px;color:#495a72}
+button.square.on{color:var(--blue)}button.square.small{min-width:26px;padding:4px}
+button.text{color:var(--blue)}button.danger,.danger{color:#cb4141}
+input,select,textarea{padding:7px 9px;font-size:13px;min-width:0;max-width:100%}input[type=range]{width:100%;box-shadow:none;padding:0;margin:9px 0 3px;accent-color:var(--blue);height:5px;cursor:pointer}
+:focus-visible{outline:2px solid #729aff;outline-offset:2px}input:focus,textarea:focus{border-color:var(--blue);outline:2px solid #e6eeff}
+[hidden]{display:none!important}h2,h3,p{margin:0}h2{font-size:15px;font-weight:650;letter-spacing:-.2px}h3{font-size:13px;font-weight:600}
+.muted,small{color:var(--muted)}small{font-size:12px}b,strong{font-weight:640}
+.flex,.between,.title,header,nav,#tabs,.actions,.series,.tab,.tag,.hintline{display:flex;align-items:center;gap:9px}
+.between{justify-content:space-between}.grow{flex:1;min-width:0}.spacer{margin-left:auto}.sep{width:1px;height:21px;background:var(--edge);margin:0 5px;flex:none}
+.truncate{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mono,td,output{font:12px "Cascadia Mono",Consolas,"Liberation Mono",monospace;font-variant-numeric:tabular-nums}
+header{height:68px;flex:none;padding:0 24px;border-bottom:1px solid var(--edge);gap:12px}
+.brand{font-size:22px;font-weight:730;letter-spacing:-.95px;gap:9px;color:#111e34}.brand svg{border-radius:10px;box-shadow:0 2px 4px #1e52d528}
+header .sep{height:25px;margin:0 7px}header .project{font-size:13px;color:#475875;font-weight:500;max-width:min(32vw,500px);padding-inline:4px}
+header .primary,header .outline{min-height:37px;padding:8px 15px}header .actions{gap:6px}.tag{background:#f0f3f8;color:#52617a;border-radius:5px;padding:3px 7px;font-size:11px;font-weight:600;gap:4px}
+main{display:flex;flex:1;min-height:0}.desk{display:flex;flex-direction:column;flex:1;min-width:0}
+nav{height:54px;flex:none;border-bottom:1px solid var(--edge);padding:0 18px;gap:4px}
+nav button{color:#465873;font-weight:500;padding:6px 8px}nav .mono{width:49px;text-align:center;cursor:pointer;padding:0}
+#stage{position:relative;flex:1;min-height:100px;overflow:hidden;background:radial-gradient(#d6dfe9 .85px,transparent .95px) 0 0/17px 17px,#f3f6fa;outline:none}
+#board{position:absolute;inset:0;touch-action:none;width:100%;height:100%;display:block}
+#hint,#status,#loupe,#notice{position:absolute;pointer-events:none;z-index:2}
+#hint,#notice{padding:9px 15px;font-size:13px;max-width:90%;box-shadow:var(--shadow);background:#172a47;color:white;border-radius:8px;left:50%;transform:translateX(-50%);width:max-content}
+#hint{top:12px}#notice{position:fixed;bottom:26px;z-index:50}
+#status{left:14px;bottom:10px;background:#fffffff2;border:1px solid var(--edge);padding:5px 9px;border-radius:6px;font:12px Consolas,monospace;color:#415777}
+#status:empty{display:none}#loupe{border:3px solid white;border-radius:50%;box-shadow:0 2px 14px #19315944}
+aside{width:322px;flex:none;border-left:1px solid var(--edge);display:flex;flex-direction:column;overflow:auto;background:white;scrollbar-width:thin}
+.block{padding:21px 21px;border-bottom:1px solid var(--edge)}
+.title{margin-bottom:16px;min-height:25px;gap:8px}.title>svg{color:#52627c}.title .actions{gap:4px}
+.tag.good{color:#147758;background:#e7f8f1;border-radius:20px;padding:4px 8px}
+.axisline{display:grid;align-items:center;grid-template-columns:24px 1fr auto;gap:11px;color:#34425d;font-size:13px;margin-top:10px}
+.axisline b{color:#596982;background:#f1f4fa;border:1px solid #e6eaf1;font-size:12px;border-radius:5px;padding:3px 0;text-align:center}
+.axisline .mono{font-size:13px}.axisline small{font-size:12px}
+.series{gap:9px;border:1px solid transparent;border-radius:8px;min-height:42px;margin:4px -6px;padding:5px 6px 5px 11px;cursor:pointer;font-size:13px}
+.series:hover{background:var(--soft)}.series.active{background:#eef4ff;border-color:#b6ceff;color:#1d47a6}
+.series .actions{gap:1px}.series small{font-size:12px}.series .more{opacity:.55}.series.active .more,.series:hover .more{opacity:1}
+.dot{display:inline-block;width:11px;height:11px;flex:none;background:var(--c);border-radius:50%;box-shadow:inset 0 0 0 1px #0001}
+.count{font-weight:600;padding:1px 6px;border-radius:5px;color:#53627a;font-size:12px;background:#f0f3f8}
+#curves{padding-bottom:15px}#curves .title{margin-bottom:10px}
+#trace{border:none}.control{margin:16px 0;display:block;font-size:13px;font-weight:500}
+.control output{border-radius:5px;padding:4px 7px;background:#eff4fb;color:#3c4f6a;font-weight:600}
+.colorbox{border:1px solid #d7dfeb;flex:1;min-height:35px;border-radius:7px;gap:10px;padding:5px 9px;position:relative;cursor:pointer}
+.colorbox input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.colorbox i{background:var(--c);width:18px;height:18px;border-radius:4px;border:1px solid #0001}
+.stepper{border:1px solid #d7dfeb;border-radius:7px;gap:0;padding:2px}.stepper input{width:42px;border:none;box-shadow:none;text-align:center;padding:3px 0;appearance:textfield;-moz-appearance:textfield}
+.stepper input::-webkit-inner-spin-button{appearance:none}.stepper small{padding-right:7px}
+.full{width:100%;height:38px}.privacy{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;color:var(--muted);margin-top:auto;padding:15px 7px;background:#f9fbfe;border-top:1px solid var(--edge)}
+#dataPane{height:var(--pane);min-height:47px;max-height:65%;border-top:1px solid #d6deea;position:relative;display:flex;flex-direction:column}
+#dataPane.folded{height:47px!important}#dataPane.folded #grid{display:none}
+#grip{position:absolute;top:-5px;left:0;right:0;height:10px;cursor:ns-resize;touch-action:none;z-index:2}
+#grip:after{content:"";position:absolute;top:3px;left:48%;width:34px;height:4px;border-radius:5px;background:#c6d1e0}
+#tabs{height:46px;flex:none;padding:0 18px;gap:20px;border-bottom:1px solid var(--edge)}.tab{padding:0 2px;height:46px;border-radius:0;border-bottom:2px solid transparent;color:#647289;font-size:13px;font-weight:600}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}.tab.active .count{background:#eaf1ff;color:var(--blue)}
+#tabs .actions{gap:5px}#tabs .actions button:not(.warn){color:#455775;font-weight:500}.warn{color:#9a5301;background:#fff2d9}
+#grid{overflow:auto;flex:1}
+table{border-spacing:0;width:100%;text-align:right;font-size:12px;white-space:nowrap}
+th{position:sticky;top:0;background:#f6f8fc;font-weight:570;color:#53647d;z-index:1}
+td,th{height:31px;padding:4px 16px;border-right:1px solid #e7ecf4;border-bottom:1px solid #edf0f6}
+td{color:#354861}td:first-child,th:first-child{width:60px;text-align:center;color:#7889a0}td:last-child,th:last-child{text-align:left;border-right:none;width:17%}tbody tr{cursor:pointer}tbody tr:hover,tbody tr.selected{background:#eaf2ff}
+td .flag{font:12px "Segoe UI",sans-serif;display:inline-flex;align-items:center;gap:6px}.flag i{border-radius:50%;width:6px;height:6px;background:#24ae89}
+.flag.manual i{background:#3168ed}.flag.check i,.flag.gap i{background:#e59121}.flag.check,.flag.gap{color:#a65a0c}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:15px;text-align:center;min-height:100%;color:#5e6c85;font-size:13px}
+.stats{padding:13px 20px;background:var(--soft);display:flex;flex-wrap:wrap;gap:16px;color:#526482;font-size:12px;align-items:center}.stats b{color:#1c3150;font-size:14px}
+.popup,dialog{border:1px solid var(--edge);border-radius:12px;background:white;box-shadow:var(--shadow);color:inherit}
+.popup{position:fixed;padding:6px;z-index:20;min-width:165px;max-width:94vw}.popup button{justify-content:flex-start;width:100%;display:flex;gap:11px;min-height:36px}.popup hr{border:none;border-top:1px solid var(--edge)}
+dialog{width:min(458px,94vw);padding:24px;box-shadow:0 14px 60px #09193535;max-height:90vh}
+dialog::backdrop{background:#13234254}dialog[open]{animation:appear .16s ease-out}
+@keyframes appear{from{opacity:0;transform:translateY(6px)}}dialog h2{font-size:18px}dialog p,.note{font-size:13px;line-height:1.6;color:#536681;margin:10px 0}
+dialog .actions,.calactions{justify-content:flex-end;margin-top:20px}dialog input:not([type=color]),textarea{width:100%;margin:10px 0}textarea{resize:vertical;display:block}
+.drop{border:1.5px dashed #a5b8e0;border-radius:10px;background:#f5f8ff;display:flex;flex-direction:column;gap:10px;width:100%;min-height:140px;white-space:normal;margin:20px 0 12px;color:var(--blue)}
+.drop small{font-size:12px;font-weight:400}body.dropping:after{content:"↓";position:fixed;inset:6px;z-index:30;background:#ecf2ffea;color:var(--blue);border:2px dashed var(--blue);border-radius:15px;display:grid;place-items:center;font-size:72px;pointer-events:none}
+.cal .pair{margin:20px 0;border-top:1px solid var(--edge);padding-top:16px}.pair>input{width:100%;margin:9px 0 3px}.anchor{display:grid;grid-template-columns:58px 1fr 84px;align-items:center;gap:6px;margin:9px 0}.anchor input{width:100%}.anchor small{font-size:10px;text-align:right}.calactions button{flex:1}
+.swatches{display:flex;align-items:center;gap:9px;margin-top:12px}.swatches button{background:var(--c);border:1px solid #0001;width:23px;height:23px;border-radius:6px;min-height:0}
+.error{font-size:13px;margin:10px 0;color:#bf382d}
+@media(min-width:1650px){aside{width:352px}.block{padding:25px}}
+@media(max-height:810px){header{height:58px}nav{height:48px}.block{padding:13px 18px}.title{margin-bottom:9px}.series{min-height:36px;padding-top:3px;padding-bottom:3px}.control{margin:12px 0}.privacy{padding:10px}.axisline{margin-top:7px}}
+@media(max-width:1150px){nav .optional,header .optional,#tabs .optional{display:none}aside{width:295px}nav,#tabs{padding-inline:12px}#tabs{gap:12px}.block{padding-inline:16px}.series{gap:6px}header{padding-inline:14px;gap:7px}td,th{padding:5px 10px}}
+@media(max-width:930px){nav{gap:1px}nav .sep{margin:0 3px}nav button,nav .square{min-width:28px!important;padding:4px!important}header .project{max-width:23vw}header .outline,header .primary{padding-inline:9px}#tabs .actions{gap:0}aside{width:277px}}
+@media(max-width:800px){
+body{height:auto;min-height:100dvh;overflow:auto}header{height:55px;padding:0 10px;gap:4px}header .project,header .sep,header .compact,nav .compact,#tabs .compact{display:none}
+.brand{font-size:18px;gap:6px}.brand svg{width:28px;height:28px}header .actions{gap:0}header button{padding:5px}
+header .primary, header .outline{min-height:32px;padding:6px 9px}
+main{display:block}.desk{height:clamp(495px,74dvh,760px)}nav{padding:0 5px;overflow:auto;height:44px;gap:1px}nav .mono{width:40px;flex:none}nav .sep{margin:0 1px}
+aside{width:auto;border-left:none;border-top:1px solid var(--edge);display:grid;grid-template-columns:1fr 1fr;overflow:visible;align-items:start}
+.block{padding:14px 18px}.cal,.privacy,#axes{grid-column:1/-1}#dataPane{height:155px}#tabs{gap:10px;padding-inline:8px}
+.tab{font-size:12px;gap:5px}#tabs .actions button{padding:4px}td,th{padding:4px 8px}#status{font-size:10px;left:4px;bottom:4px}#hint{font-size:11px;top:5px}
+}
+@media(max-width:595px){aside{display:flex;align-items:stretch}.block{width:100%}.privacy{margin:0}.brand{font-size:17px}#tabs .actions button{font-size:0;gap:0}.tab svg,header .primary svg:last-child{display:none}.tab .count{font-size:10px}nav .sep{display:none}nav{scrollbar-width:thin}nav button{min-width:27px!important}.stats{gap:7px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.control.between{display:flex}.full{font-size:14px}#tools button{flex-shrink:0}
+@media(max-width:595px){#grid .compact{display:none}.desk{height:clamp(435px,64dvh,630px)}header [data-act=import].outline{font-size:12px}header .primary{font-size:12px}.brand{letter-spacing:-.7px}#tools{gap:0}}
+@media(max-width:365px){header [data-act=import].outline svg,header [data-act=language] svg,header [data-act=export] svg{display:none}}
+.stats{padding:6px 16px;min-height:49px}
+.residual{padding:0 5px;gap:9px;font-size:12px;font-weight:400;color:#526482}
+.residual:hover{background:#e4ebfc;color:var(--blue)}
+.residual svg:last-child{color:var(--blue)}
+@media (max-width:1160px){.residual svg:first-child{display:none}}
+@media (max-width:930px){.stats{gap:7px 12px;padding:6px 10px}.stats b{font-size:12px}.residual{min-height:23px}}
+</style>
+</head>
+<body>
+<header id="header"></header>
+<main>
+<section class="desk">
+  <nav id="tools"></nav>
+  <div id="stage" tabindex="0">
+    <canvas id="board"></canvas>
+    <div id="hint" hidden></div>
+    <div id="status"></div>
+    <canvas id="loupe" width="151" height="151" hidden></canvas>
+  </div>
+  <div id="dataPane">
+    <div id="grip"></div>
+    <div id="tabs"></div>
+    <div id="grid"></div>
+  </div>
+</section>
+<aside id="side"></aside>
+</main>
+<div class="popup" id="menu" hidden></div>
+<div id="notice" role="status" hidden></div>
+<input id="file" type="file" accept=".png,.jpg,.jpeg,.webp,.json" hidden>
+<input id="reference" type="file" accept=".csv,.txt,.tsv,.dat" hidden>
+<dialog id="modal"></dialog>
+<script type="module">
+// All pixel coordinates refer to pixel centers. Axes are two independent tick pairs.
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+const hex = rgb => '#' + rgb.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('')
+const rgb = color => color.slice(1).match(/../g).map(s => parseInt(s, 16))
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+const cross = (a, b) => a.x*b.y - a.y*b.x
+const sub = (a,b) => ({ x:a.x-b.x, y:a.y-b.y })
+
+function scale(axis) {
+  const {min, max, log} = axis
+  if (![min,max].every(Number.isFinite) || min === max || (log && Math.min(min,max) <= 0))
+    throw new Error('axisValues')
+  const f = log ? Math.log10 : Number
+  const a = f(min), length = f(max)-a
+  if (!Number.isFinite(length) || !length) throw new Error('axisValues')
+  return {
+    value: t => log ? 10**(a+t*length) : a+t*length,
+    fraction: value => (f(value)-a)/length
+  }
+}
+
+function calibration(axes) {
+  const [a,b,c,d] = axes.p
+  const u = sub(b,a), v = sub(d,c)
+  const det = cross(u,v), w = dist(a,b), h = dist(c,d)
+  if (!Number.isFinite(det) || Math.abs(det) < 0.12*w*h || Math.min(w,h)<5)
+    throw new Error('axisGeometry')
+  const x = scale(axes.x), y = scale(axes.y)
+  const fraction = p => ({x:cross(sub(p,a),v)/det, y:cross(u,sub(p,c))/det})
+  const offset = fraction(a).y
+  const pixel = (s,t) => ({ x:a.x+s*u.x+(t-offset)*v.x, y:a.y+s*u.y+(t-offset)*v.y })
+  const value = p => {
+    const f = fraction(p)
+    return {x:x.value(f.x), y:y.value(f.y)}
+  }
+  return {w,h,x,y,fraction,pixel,value,project:(X,Y)=>pixel(x.fraction(X),y.fraction(Y)),
+    // Shift one pixel perpendicular to the X axis, the direction of greatest Y sensitivity.
+    sensitivity: p => {
+      const t = fraction(p).y, dt = w/Math.abs(det)
+      return Math.max(Math.abs(y.value(t+dt)-y.value(t)), Math.abs(y.value(t-dt)-y.value(t)))
+    }}
+}
+
+// Find long dark borders. This is a geometry proposal only, never OCR.
+function frame(image) {
+  const {width:w,height:h,data} = image
+  const rows = new Uint32Array(h), cols = new Uint32Array(w)
+  for (let i=0; i<w*h; i++) {
+    const j=i*4
+    if (data[j]+data[j+1]+data[j+2]<435 && data[j+3]>128) {
+      cols[i%w]++
+      rows[Math.floor(i/w)]++
+    }
+  }
+  function lines(counts, size) {
+    const out=[]
+    for (let i=0;i<counts.length;i++) {
+      if (counts[i] < size*0.32) continue
+      let sum=0, mass=0
+      while (i<counts.length && counts[i]>=size*0.32) {
+        sum+=i*counts[i]
+        mass+=counts[i++]
+      }
+      out.push(sum/mass)
+    }
+    return out
+  }
+  const ys=lines(rows,w), xs=lines(cols,h)
+  const x0=xs[0]??w*.12, y0=ys.at(-1)??h*.86
+  function extent(index,size,stride,fallback) {
+    let run=0
+    for(let k=0;k<size;k++) {
+      const j=4*(index+k*stride)
+      if(data[j]+data[j+1]+data[j+2]<435) run++
+      else run=0
+      if(run>size*.15) return k-run+1
+    }
+    return fallback
+  }
+  const x1=xs.length>1 ? xs.at(-1) : w-1-extent(Math.round(y0)*w+w-1,w,-1,w*.06)
+  const y1=ys.length>1 ? ys[0] : extent(Math.round(x0),h,w,h*.08)
+  const ok=x1-x0>w*.2 && y0-y1>h*.2
+  const [l,r,b,t]=ok?[x0,x1,y0,y1]:[w*.12,w*.94,h*.86,h*.08]
+  return [{x:l,y:b},{x:r,y:b},{x:l,y:b},{x:l,y:t}]
+}
+
+function palette(image) {
+  const votes = new Map(), {width,height,data:d} = image
+  for(let i=0;i<width*height;i+=Math.max(1,Math.floor(width*height/800000))) {
+    const j=i*4, r=d[j], g=d[j+1], b=d[j+2]
+    if (d[j+3]<200 || Math.max(r,g,b)-Math.min(r,g,b)<40) continue
+    const key=(r>>4)*256+(g>>4)*16+(b>>4)
+    const bin=votes.get(key)??[0,0,0,0]
+    bin[0]+=r; bin[1]+=g; bin[2]+=b; bin[3]++
+    votes.set(key,bin)
+  }
+  const result=[]
+  for(const [r,g,b,n] of [...votes.values()].sort((a,b)=>b[3]-a[3])) {
+    const color=[r/n,g/n,b/n]
+    if(n<5 || result.length===6) break
+    if (result.every(c=>Math.hypot(...c.map((v,i)=>v-color[i]))>75)) result.push(color)
+  }
+  return result.map(hex)
+}
+
+// Scan along calibrated Y. Runs are weighted by proximity to the target RGB.
+function bands(image, cal, s, color, limit, mask) {
+  const {width,height,data} = image, [r,g,b]=color
+  const start=cal.pixel(s,0), end=cal.pixel(s,1), steps=Math.ceil(cal.h)
+  const dx=(end.x-start.x)/steps, dy=(end.y-start.y)/steps
+  const bands=[]
+  let weight=0, sum=0, peak=0, widthPx=0, previous=-1
+  for (let i=0;i<=steps+1;i++) {
+    const x=Math.round(start.x+i*dx), y=Math.round(start.y+i*dy)
+    let score=0
+    if(i<=steps && x>=0 && y>=0 && x<width && y<height) {
+      const j=(y*width+x)*4
+      if(j===previous) continue
+      previous=j
+      const error=(data[j]-r)**2+(data[j+1]-g)**2+(data[j+2]-b)**2
+      if(error<=limit && data[j+3]>=128 && !mask.some(m=>x>=m.x0&&x<=m.x1&&y>=m.y0&&y<=m.y1))
+        score=1-error/(limit+1)
+    }
+    if(score>0) {
+      weight+=score
+      peak=Math.max(peak,score)
+      // Use the actual sampled pixel center. Using the scan index instead
+      // would systematically shift results for fractional tick positions.
+      sum+=score*cal.fraction({x,y}).y
+      widthPx++
+    } else if(weight) {
+      bands.push({y:sum/weight, penalty:1-peak, width:widthPx})
+      weight=sum=peak=widthPx=0
+    }
+  }
+  return bands.sort((a,b)=>a.penalty-b.penalty).slice(0,24)
+}
+
+// Viterbi path through observed columns. Gaps are explicit, never interpolated.
+function trace(image, axes, {color,tolerance,step}, mask=[]) {
+  const cal=calibration(axes), target=rgb(color), columns=[]
+  if (!(step>=1 && step<=2000 && tolerance>=1 && tolerance<=255)) throw new Error('settings')
+  const n=Math.ceil(cal.w/step)
+  let last=null
+  for (let i=0;i<=n;i++) {
+    const s=i/n, list=bands(image,cal,s,target,tolerance*tolerance,mask)
+    const col={s,list}
+    columns.push(col)
+    if (!list.length) continue
+    for (const band of list) {
+      let best=last?Infinity:0
+      if(last) for (const prev of last.list) {
+        const slope=Math.abs(band.y-prev.y)*cal.h/(1+(s-last.s)*cal.w)
+        const cost=prev.cost+slope*(1+.15*slope)
+        if(cost<best) {best=cost;band.prev=prev}
+      }
+      band.cost=best+band.penalty+Math.max(0,band.width-12)*.03
+    }
+    last=col
+  }
+  let pick=last?.list.reduce((a,b)=>a.cost<=b.cost?a:b)
+  for (let i=n;i>=0;i--) {
+    const col=columns[i]
+    if (!col.list.length) continue
+    col.pick=pick
+    pick=pick.prev
+  }
+  // Measure thickness normal to the local tangent so steep slopes are not flagged by default.
+  function thick(i,band){
+    const l=columns[i-1],r=columns[i+1]
+    const slope=l?.pick&&r?.pick?(r.pick.y-l.pick.y)*cal.h/((r.s-l.s)*cal.w):0
+    return band.width/Math.hypot(1,slope)>16
+  }
+  return columns.map(({s,pick,list},i)=>pick
+    ? {...cal.pixel(s,pick.y), kind:list.length>1 || thick(i,pick) || pick.penalty>.85?'check':'auto', width:pick.width}
+    : {s,kind:'gap'})
+}
+
+function parseReference(text) {
+  const rows=[]
+  for (const raw of text.replace(/^\uFEFF/,'').split(/\r?\n/)) {
+    const line=raw.trim()
+    if (!line || /^[#%]/.test(line)) continue
+    const cells=line.split(/[,;\t]/.test(line)?/[,;\t]/:/\s+/).map(s=>s.trim().replace(/^"|"$/g,''))
+    const x=Number(cells[0]), y=Number(cells[1])
+    if (!cells[0] || !cells[1] || !Number.isFinite(x) || !Number.isFinite(y)) {
+      if(!rows.length && !Number.isFinite(x) && !Number.isFinite(y)) continue
+      throw new Error('referenceFormat')
+    }
+    rows.push({x,y})
+    if(rows.length>100000) throw new Error('referenceFormat')
+  }
+  rows.sort((a,b)=>a.x-b.x)
+  if(rows.length<2 || rows.some((p,i)=>i && p.x===rows[i-1].x)) throw new Error('referenceFormat')
+  return rows
+}
+
+function interpolate(rows,x) {
+  if(!rows?.length || !Number.isFinite(x)) return null
+  const first=rows[0], last=rows.at(-1)
+  const eps=Number.EPSILON*16*Math.max(Math.abs(first.x),Math.abs(last.x),Math.abs(x))
+  if (x<first.x-eps || x>last.x+eps) return null
+  if (x<=first.x) return first.y
+  if (x>=last.x) return last.y
+  let lo=0, hi=rows.length-1
+  while(hi-lo>1) {
+    const mid=(hi+lo)>>1
+    if(rows[mid].x<=x) lo=mid
+    else hi=mid
+  }
+  const a=rows[lo], b=rows[hi]
+  return a.y+(b.y-a.y)*(x-a.x)/(b.x-a.x)
+}
+
+function readings(curve,cal) {
+  return curve.points.map((p,index)=>{
+    const gap=p.kind==='gap'
+    const {x,y}=gap?{x:cal.x.value(p.s),y:null}:cal.value(p)
+    const ref=interpolate(curve.ref,x)
+    return {index,x,y,px:gap?null:p.x,py:gap?null:p.y,kind:p.kind,
+      sensitivity:gap?null:cal.sensitivity(p),ref,delta:ref===null||gap?null:y-ref}
+  }).sort((a,b)=>a.x-b.x)
+}
+function metrics(rows) {
+  const e=rows.map(r=>r.delta).filter(Number.isFinite), n=e.length
+  const mean=f=>e.reduce((v,d)=>v+f(d),0)/n
+  return n?{n,mae:mean(Math.abs),rmse:Math.sqrt(mean(d=>d*d)),bias:mean(d=>d)}:null
+}
+
+
+
+const cleanNumber = n => n==null || !Number.isFinite(n) ? '' : Number(n.toPrecision(12)).toString()
+function field(s,sep) {
+  const text=String(s).replace(/[\r\n\t]/g,' ').replace(/^\s*[=+@-]/,m=>"'"+m)
+  return sep==='\t'?text:'"'+text.replaceAll('"','""')+'"'
+}
+function xyTable(curve,cal) {
+  const rows=readings(curve,cal).map(r=>cleanNumber(r.x)+'\t'+cleanNumber(r.y))
+  return ['X\tY',...rows].join('\r\n')+'\r\n'
+}
+
+function table(project,sep=',') {
+  const cal=calibration(project.axes)
+  const rows=[['series','x','y','status','pixel_x','pixel_y','y_per_pixel','reference_y','y_minus_reference','x_label','y_label']]
+  for(const curve of project.curves) {
+    for(const r of readings(curve,cal)) {
+      rows.push([field(curve.name,sep),cleanNumber(r.x),cleanNumber(r.y),r.kind,
+        ...[r.px,r.py,r.sensitivity,r.ref,r.delta].map(cleanNumber),
+        field(project.axes.x.label,sep),field(project.axes.y.label,sep)])
+    }
+  }
+  return rows.map(row=>row.join(sep)).join('\r\n')+'\r\n'
+}
+
+function pythonScript(project) {
+  const cal=calibration(project.axes)
+  const payload={
+    axes:project.axes,
+    curves:project.curves.map(c=>({name:c.name,color:c.color,ref:c.ref,
+      data:readings(c,cal).map(r=>[r.x,r.y,r.delta,r.kind])}))
+  }
+  // Double JSON encoding keeps all user text out of Python syntax.
+  const safe=JSON.stringify(JSON.stringify(payload)).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))
+  return `"""TracePlot | python replot.py [--stats-only]
+Digitized values. Gaps remain NaN, flagged points are included.
+Use Python 3.9+ and matplotlib >= 3.6 for SVG and PNG output.
+"""
+import json
+import math
+import sys
+from pathlib import Path
+
+data = json.loads(`+safe+`)
+for curve in data["curves"]:
+    residuals = [r[2] for r in curve["data"] if r[2] is not None]
+    n = len(residuals)
+    print(curve["name"], "valid", sum(r[1] is not None for r in curve["data"]))
+    if n:
+        print("n", n, "MAE", sum(map(abs, residuals))/n,
+              "RMSE", math.sqrt(sum(d*d for d in residuals)/n),
+              "bias", sum(residuals)/n)
+
+if "--stats-only" in sys.argv:
+    raise SystemExit(0)
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+from matplotlib.font_manager import fontManager
+
+available = {font.name for font in fontManager.ttflist}
+candidates = ["DejaVu Sans", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC", "SimHei"]
+plt.rcParams.update({"svg.fonttype": "none", "text.parse_math": False,
+                     "font.family": [font for font in candidates if font in available]})
+compare = any(r[2] is not None for c in data["curves"] for r in c["data"])
+if compare:
+    fig, (ax, errors) = plt.subplots(2, 1, sharex=True, height_ratios=[3, 1],
+                                   figsize=(7.2, 6), layout="constrained")
+    errors.axhline(0, color="0.55", lw=0.8, ls="--")
+    errors.set_ylabel("Y − reference")
+else:
+    fig, ax = plt.subplots(figsize=(7.2, 4.5), layout="constrained")
+for curve in data["curves"]:
+    points = curve["data"]
+    xs = [p[0] for p in points]
+    ys = [math.nan if p[1] is None else p[1] for p in points]
+    ax.plot(xs, ys, color=curve["color"], label=curve["name"], lw=1.7, marker=".", ms=3)
+    if curve.get("ref"):
+        ax.plot([p["x"] for p in curve["ref"]], [p["y"] for p in curve["ref"]],
+                "--", color=curve["color"], lw=1, label=curve["name"]+" (reference)")
+        if compare:
+            delta = [math.nan if r[2] is None else r[2] for r in points]
+            errors.plot(xs, delta, ".", ms=4, color=curve["color"])
+for dim, axis in data["axes"].items():
+    if dim not in ("x", "y"):
+        continue
+    getattr(ax, "set_"+dim+"scale")("log" if axis["log"] else "linear")
+    getattr(ax, "set_"+dim+"lim")(axis["min"], axis["max"])
+    target = errors if compare and dim == "x" else ax
+    getattr(target, "set_"+dim+"label")(axis["label"])
+ax.tick_params(direction="in", top=True, right=True)
+ax.legend(frameon=False)
+for ext in (".svg", ".png"):
+    fig.savefig(Path(__file__).with_suffix(ext), dpi=300)
+`
+}
+
+// Small ZIP writer. Store files verbatim, with UTF-8 names and CRC-32.
+const crcTable=Array.from({length:256},(_,n)=>{
+  for(let i=0;i<8;i++) n=n&1?0xedb88320^(n>>>1):n>>>1
+  return n>>>0
+})
+function zip(files) {
+  const encoder=new TextEncoder(), chunks=[], directory=[]
+  let offset=0, size=0
+  const record=(n,fields)=>{
+    const buf=new Uint8Array(n), v=new DataView(buf.buffer)
+    for(const [pos,val,len] of fields) len===4?v.setUint32(pos,val,true):v.setUint16(pos,val,true)
+    return buf
+  }
+  for(const [name,raw] of Object.entries(files)) {
+    const filename=encoder.encode(name), bytes=typeof raw==='string'?encoder.encode(raw):raw
+    let sum=0xffffffff
+    for(const b of bytes) sum=crcTable[(sum^b)&255]^(sum>>>8)
+    const common=[[4,20],[6,2048],[12,33],[14,~sum,4],[18,bytes.length,4],[22,bytes.length,4],[26,filename.length]]
+    chunks.push(record(30,[[0,0x04034b50,4],...common]),filename,bytes)
+    directory.push(record(46,[[0,0x02014b50,4],[4,20],...common.map(([p,v,l])=>[p+2,v,l]),[42,offset,4]]),filename)
+    offset+=30+filename.length+bytes.length
+    size+=46+filename.length
+  }
+  const n=directory.length/2
+  return new Blob([...chunks,...directory,record(22,[[0,0x06054b50,4],[8,n],[10,n],[12,size,4],[16,offset,4]])],{type:'application/zip'})
+}
+
+const paths={
+  upload:'M4 15v4q0 1 1 1h14q1 0 1-1v-4 M12 4v12 M7 9l5-5 5 5',
+  download:'M4 15v4q0 1 1 1h14q1 0 1-1v-4 M12 3v12 M7 10l5 5 5-5',
+  down:'m6 9 6 6 6-6',up:'m6 15 6-6 6 6',right:'m9 6 6 6-6 6',
+  image:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2z M3 17l5-5 4 4 4-5 5 6 M14 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0',
+  help:'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0 M9 9a3 3 0 1 1 4 3q-1 .5-1 2 M12 17h.01',
+  close:'M6 6l12 12 M6 18 18 6',plus:'M5 12h14M12 5v14',minus:'M5 12h14',
+  cursor:'m4 3 7 18 2-8 8-2Z',hand:'M8 11V5a1.6 1.6 0 0 1 3.2 0v5-7a1.6 1.6 0 0 1 3.2 0v7-5a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v7c0 9-10 9-13 4l-4-6a1.7 1.7 0 0 1 2.6-2l1.6 2Z',
+  target:'M20 12a8 8 0 1 0-16 0 8 8 0 1 0 16 0 M2 12h5m10 0h5M12 2v5m0 10v5 M12 12h.01',
+  point:'M15 12a6 6 0 1 1-6-6 M17 3v8m-4-4h8',
+  erase:'m3 13 10-10q1-1 2 0l6 6q1 1 0 2L11 21H8l-5-5q-1-1 0-3M8 9l9 9 M11 21h10',
+  mask:'M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M4 12h.01M20 12h.01M12 4h.01M12 20h.01 M8 12l4-4m0 8 4-4',
+  undo:'M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v2',redo:'M15 5l5 5-5 5m5-5H10a6 6 0 0 0-6 6v2',
+  fit:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',eye:'M2 12Q12-4 22 12 12 28 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  hide:'M3 3l18 18 M5 6Q3 8 2 12q6 9 14 6 M9 5q8-2 13 7l-3 4 M10 10a3 3 0 0 0 4 4',
+  axes:'M5 3v16h16M2 7h3m-3 6h3m6 6v3m6-3v3 M9 14l4-4 3 1 5-6',
+  edit:'M4 20l1-5L17 3q1-1 2 0l2 2q1 1 0 2L9 19Z M14 6l4 4',
+  waves:'M2 16C8 16 6 4 12 4s4 12 10 12M2 21c8 0 6-10 11-10s3 10 9 10',
+  check:'m5 12 4 4 10-10',more:'M5 12h.1 M12 12h.1 M19 12h.1',
+  pipette:'m14 6 3-3a2.8 2.8 0 0 1 4 4l-3 3m-7-5 8 8M12 7 4 15l-1 6 6-1 8-8Z',
+  wand:'m3 18 12-12 3 3L6 21Z M11 10l3 3 M5 3v6M2 6h6m11 8v6m-3-3h6M19 2v3m-1.5-1.5h3',
+  table:'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2M3 9h18M3 14h18M10 9v11',
+  compare:'M3 18l6-8 5 5 7-10 M3 7l3-2m4 1 3 3m4 5 4 4',
+  copy:'M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2M15 5V3H3v12h2',
+  bin:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 5v5m4-5v5',
+  code:'m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+  save:'M4 3h12l5 5v13H3V3Zm4 0v6h8V3M7 21v-7h10v7',
+  box:'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M8 4l9 5',
+  shield:'M12 2l8 3v7q0 6-8 10-8-4-8-10V5Zm-4 10 3 3 5-6',
+  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
+  warning:'M12 3 2 21h20ZM12 9v5m0 3h.01',
+  tune:'M4 7h6m4 0h6M4 17h10m4 0h2 M10 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m4 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0'
+}
+const icon = (name,size=17)=>`<svg width="${size}" height="${size}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="${name==='more'?3.4:1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`
+const logo=`<svg width="34" height="34" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="10" fill="#265DF2"/><path d="M5 24C13 24 12 9 18 9S22 26 31 26" stroke="#93E2FF" stroke-width="2.7"/><path d="M5 27C17 27 15 15 25 15h5" stroke="white" stroke-width="2.7"/><circle cx="21" cy="16.2" r="3.2" fill="white"/></svg>`
+
+
+
+// A deterministic synthetic raster. The extraction only sees pixels.
+function spectrum(i,x) {
+  const peak=(center,sigma)=>Math.exp(-.5*((x-center)/sigma)**2)
+  const ripple=.003*Math.sin(x*1.53+i)+.002*Math.sin(.8*x)
+  return .03+.032*i+ripple+
+    .08*peak(432+5*i,12)+(.12-.018*i)*peak(461+6*i,15)+
+    [1.035,.87,.735][i]*peak([516,563,622][i],[22,26,29][i])+
+    [.23,.2,.161][i]*peak([560,613,678][i],28)+.035*peak(725+2*i,19)
+}
+
+function drawExample(canvas) {
+  const width=1480, height=856
+  canvas.width=width; canvas.height=height
+  const g=canvas.getContext('2d',{willReadFrequently:true})
+  const l=154,r=1394,t=64,b=724
+  const X=x=>l+(x-400)/400*(r-l), Y=y=>b-y/1.2*(b-t)
+  g.fillStyle='white'
+  g.fillRect(0,0,width,height)
+  g.translate(.5,.5)
+  const line=(x,y,a,b,c='#242c3a',w=2.5)=>{
+    g.lineWidth=w; g.strokeStyle=c; g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke()
+  }
+  const label=(s,x,y,alignment='center',size=28)=>{
+    g.fillStyle='#1b2330';g.font=size+'px Arial, sans-serif'
+    g.textBaseline='middle';g.textAlign=alignment;g.fillText(s,x,y)
+  }
+  for(let i=0;i<=12;i++) {
+    const y=Y(i/10)
+    if(i%2===0) {
+      label((i/10).toFixed(1),l-24,y,'right')
+      if(i>0 && i<12) line(l,y,r,y,'#e9edf3',1.6)
+    }
+    line(l,y,l+(i%2?7:14),y)
+  }
+  for(let i=0;i<=16;i++) {
+    const x=X(400+i*25)
+    if(i%2===0) label(String(400+i*25),x,b+37)
+    line(x,b,x,b-(i%2?7:14))
+  }
+  label('Wavelength (nm)',(l+r)/2,812,'center',35)
+  g.save();g.translate(47,(b+t)/2);g.rotate(-Math.PI/2);label('PL intensity (a.u.)',0,0,'center',35);g.restore()
+  g.lineWidth=3;g.strokeStyle='#202734';g.strokeRect(l,t,r-l,b-t)
+  const axes={x:{min:400,max:800,log:false,label:'Wavelength (nm)'},y:{min:0,max:1.2,log:false,label:'PL intensity (a.u.)'},
+    p:[{x:l,y:b},{x:r,y:b},{x:l,y:b},{x:l,y:t}]}
+  const curves=['#2463eb','#099f83','#ee743b'].map((color,i)=>{
+    const name='Sample '+'ABC'[i]
+    g.strokeStyle=color;g.lineWidth=5.6;g.lineJoin='round'
+    g.beginPath()
+    for(let j=l;j<=r;j++) g.lineTo(j,Y(spectrum(i,400+(j-l)*400/(r-l))))
+    g.stroke()
+    const y=130+i*49
+    line(1115,y,1180,y,color,5.6);label(name,1200,y,'left',28)
+    return {name,color,step:20,tolerance:56,visible:true,ref:[]}
+  })
+  const mask=[{x0:1090,y0:96,x1:1370,y1:264}]
+  const image=g.getImageData(0,0,width,height)
+  for(const curve of curves) curve.points=trace(image,axes,curve,mask)
+  return {version:1, name:'PL_spectra.png',axes,curves,mask,demo:true}
+}
+
+// UI source files are assembled into one inline module by build.mjs.
+const $=id=>document.getElementById(id)
+const stage=$('stage'), board=$('board'), ctx=board.getContext('2d'), modal=$('modal')
+let zh=location.hash==='#zh'||(location.hash!=='#en' && (document.documentElement.lang==='zh-CN'||navigator.language.startsWith('zh')))
+const t=(en,cn)=>zh?cn:en
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const fmt=(x,n=6)=>x==null || !Number.isFinite(x)?'—':String(+x.toPrecision(n))
+const units=n=>n+t(' pts',' 点')
+const curve=()=>project.curves[active]
+const valid=c=>c.points.filter(p=>p.kind!=='gap').length
+const flags=c=>c.points.filter(p=>['gap','check'].includes(p.kind))
+const modeNames=()=>({auto:t('Traced','自动提取'),manual:t('Manual','手动'),gap:t('Missing','缺失'),check:t('Review','待复核')})
+const button=(id,ico,label='',cls='',tip=label,disabled=false)=>`<button type="button" data-act="${id}" class="${cls}${label?'':' square'}" title="${esc(tip)}" aria-label="${esc(tip)}" ${disabled?'disabled':''}>${ico?icon(ico):''}${label}</button>`
+const sq=(id,ico,tip,cls='',disabled=false)=>button(id,ico,'',cls,tip,disabled)
+const sep='<span class="sep"></span>'
+function traceSettings(c,axes=project.axes,mask=project.mask){
+  const {color,tolerance,step}=c
+  return {color,tolerance,step,anchors:axes.p,mask:mask.slice()}
+}
+function updateTraceNote(c){
+  const note=$('traceNote')
+  if(note)note.hidden=!c.points.length||!c.tracedWith||JSON.stringify(c.tracedWith)===JSON.stringify(traceSettings(c))
+}
+const newCurve=(i,color='#2463eb')=>({name:t('Curve ','曲线 ')+i,color,visible:true,step:Math.max(1,Math.round(source.width/120)),tolerance:56,ref:[],points:[]})
+const makeCanvas=()=>document.createElement('canvas')
+let source=makeCanvas(),image,colors,project,active=0,cal,mode='select',draft,anchor=0,tab='data',selected=-1,hidden=false
+let zoom=1,pan={x:0,y:0},scaleFactor=1,origin,gesture,hold=false,focusFlags=false,dirty=false,history=[],future=[],noteTimer
+function notify(message) {
+  $('notice').textContent=message
+  $('notice').hidden=false
+  clearTimeout(noteTimer)
+  noteTimer=setTimeout(()=>$('notice').hidden=true,3500)
+}
+function snapshot(){return structuredClone({project,active})}
+function checkpoint() {
+  history.push(snapshot())
+  if(history.length>32) history.shift()
+  future=[]
+  dirty=true
+}
+function restore(from,to) {
+  if(!from.length || draft) return
+  to.push(snapshot())
+  ;({project,active}=from.pop())
+  cal=calibration(project.axes)
+  selected=-1;focusFlags=false;dirty=true
+  render()
+}
+function setup(data,canvas,needsAxes=false) {
+  $('notice').hidden=true
+  const next=calibration(data.axes)
+  const pixels=canvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,canvas.width,canvas.height)
+  project=data;source=canvas;image=pixels;colors=palette(pixels);cal=next
+  mode='select';active=0;history=[];future=[];draft=null;tab='data';selected=-1;dirty=false;hidden=false;focusFlags=false
+  if(needsAxes) {
+    project.curves=[newCurve(1,colors[0]??'#222222')]
+    editAxes()
+  }
+  zoom=1;pan={x:0,y:0}
+  render()
+}
+function example(){
+  const canvas=makeCanvas(), demo=drawExample(canvas)
+  for(const c of demo.curves)c.tracedWith=traceSettings(c,demo.axes,demo.mask)
+  setup(demo,canvas)
+}
+function render() {
+  document.documentElement.lang=zh?'zh-CN':'en'
+  document.title='TracePlot · '+project.name
+  $('header').innerHTML=`<div class="flex brand">${logo}TracePlot</div>${sep}
+  <button class="project" data-act="import">${icon('image')}<span class="truncate">${esc(project.name)}</span>${project.demo?'<span class="tag">'+t('Demo','示例')+'</span>':''}${icon('down',14)}</button>
+  <div class="spacer"></div><div class="actions">${button('language','globe',t('中文','EN'))}${sq('help','help',t('Quick guide','使用指南'))}</div>${sep}
+  <button class="outline" data-act="import">${icon('upload')}${t('Import','导入图片')}<span class="optional">${t('figure','')}</span></button>
+  <button class="primary" data-act="export" ${draft?'disabled':''}>${icon('download')}${t('Export','导出')}${icon('down',14)}</button>`
+  renderTools();renderSide();renderTable();draw()
+}
+
+function renderTools(){
+  const tool=(id,ico,label,key,cls='optional')=>`<button data-act="${id}" class="${mode===id?'on':''}" title="${label} (${key})" aria-label="${label}" ${draft?'disabled':''}>${icon(ico,18)}<span class="${cls}">${label}</span></button>`
+  $('tools').innerHTML=tool('select','cursor',t('Select','选择'),'V','compact')+
+    sq('pan','hand',t('Pan (H or hold Space)','平移（H 或按住空格）'),mode==='pan'?'on':'')+sep+
+    tool('point','point',t('Add point','加点'),'P','compact')+tool('erase','erase',t('Erase','擦除'),'E')+
+    tool('mask','mask',t('Mask','遮罩'),'M')+sep+
+    sq('undo','undo',t('Undo','撤销')+' (Ctrl+Z)','',draft||!history.length)+
+    sq('redo','redo',t('Redo','重做')+' (Ctrl+Y)','',draft||!future.length)+
+    '<div class="spacer"></div>'+sq('overlay',hidden?'hide':'eye',t('Toggle overlay','切换叠加层')+' (O)',hidden?'on':'',!!draft)+sep+
+    sq('minus','minus',t('Zoom out','缩小'))+'<button data-act="fit" id="zoom" class="mono"></button>'+
+    sq('plus','plus',t('Zoom in','放大'))+sq('fit','fit',t('Fit to view','适应窗口')+' (F)')
+  const instructions={
+    select:'',pan:t('Drag to pan · scroll to zoom','拖动平移 · 滚轮缩放'),
+    pipette:t('Click a solid part of the line to sample its color','点击曲线颜色最实的部位取色'),
+    point:t('Click to place a point · Esc to finish','点击添加数据点 · Esc 结束'),
+    erase:t('Click a point to remove it','点击数据点以擦除'),
+    mask:t('Drag to exclude an area · click a mask to remove · retrace to apply','框选要排除的区域 · 点击遮罩删除 · 重新提取后生效'),
+    axes:t('Mark tick ','点击刻度 ')+['X₁','X₂','Y₁','Y₂'][anchor]+t(' · confirm its value in the panel',' · 在面板内确认读数')
+  }
+  $('hint').textContent=instructions[mode]
+  $('hint').hidden=!instructions[mode]
+  board.style.cursor=mode==='pan'||hold?'grab':mode==='select'?'default':'crosshair'
+  $('loupe').hidden=true
+  updateZoom()
+}
+function updateZoom(){if($('zoom'))$('zoom').textContent=Math.round(zoom*100)+'%'}
+function renderSide(){
+  if(draft) return axisPanel()
+  const c=curve()
+  const axisRow=(axis,key)=>`<div class="axisline"><b>${key}</b><span class="mono truncate" title="${esc(axis.label)}">${fmt(axis.min)}  →  ${fmt(axis.max)}</span><small>${axis.log?t('Log₁₀','对数'):t('Linear','线性')}</small></div>`
+  $('side').innerHTML=`<div class="block" id="axes">
+    <div class="title">${icon('axes',19)}<h2>${t('Axes','坐标轴')}</h2>
+    <div class="actions spacer"><span class="tag good">${icon('check',13)}${t('Calibrated','已标定')}</span>${sq('calibrate','edit',t('Edit calibration','编辑标定'),'small')}</div></div>
+    ${axisRow(project.axes.x,'X')}${axisRow(project.axes.y,'Y')}</div>
+    <div class="block" id="curves">
+    <div class="title">${icon('waves',19)}<h2>${t('Curves','曲线')}</h2><span class="count">${project.curves.length}</span>
+    ${button('new','plus',t('Add','添加'),'text small spacer')}</div>
+    ${project.curves.map((v,i)=>`<div class="series ${i===active?'active':''}" data-act="series:${i}" role="button" tabindex="0">
+    <i class="dot" style="--c:${v.color}"></i><b class="grow truncate" title="${esc(v.name)}">${esc(v.name)}</b><small>${units(valid(v))}</small>
+    <div class="actions">${sq('eye:'+i,v.visible?'eye':'hide',t('Toggle points','显示或隐藏数据点'),'small')}${sq('more:'+i,'more',t('Curve options','曲线选项'),'small more')}</div></div>`).join('')}</div>
+    <div class="block" id="trace">
+    <div class="title">${icon('tune',19)}<h2>${t('Extraction','提取设置')}</h2></div>
+    <h3>${t('Curve color','曲线颜色')}</h3>
+    <div class="flex" style="margin-top:8px"><label class="colorbox flex"><i style="--c:${c.color}"></i><span class="mono">${c.color.toUpperCase()}</span><input type="color" id="color" value="${c.color}" aria-label="RGB"></label>
+    ${sq('pipette','pipette',t('Pick color from image','从图中吸取颜色'),'outline '+(mode==='pipette'?'on':''))}</div>
+    ${project.demo?'':`<div class="swatches">${colors.map(v=>`<button data-act="color:${v}" style="--c:${v}" title="${v}"></button>`).join('')}</div>`}
+    <label class="control"><span class="between">${t('Color tolerance','颜色容差')}<output id="tol">${c.tolerance}</output></span>
+    <input type="range" min="1" max="200" value="${c.tolerance}" id="tolerance"></label>
+    <div class="control between">${t('Sample spacing','采样间距')}<div class="stepper flex">
+    ${sq('less','minus','−','small')}<input type="number" min="1" max="2000" id="step" value="${c.step}" aria-label="px"><small>px</small>${sq('moreStep','plus','+','small')}</div></div>
+    ${button('trace','wand',t('Trace curve','自动提取曲线'),'primary full')}
+    <p class="note" hidden id="traceNote">${t('Settings changed. Trace again to replace the current points, including manual edits.','提取设置已更改。重新提取将覆盖已有数据点，包括手动修改。')}</p>
+    ${project.mask.length&&!project.demo?button('mask','mask',t('Excluded regions','已遮罩区域')+' · '+project.mask.length,'small text'):''}</div>
+    <div class="privacy">${icon('shield',15)}${t('Local processing · No uploads','本地处理 · 图片不会上传')}</div>`
+  updateTraceNote(c)
+  $('tolerance').oninput=e=>$('tol').value=e.target.value
+  $('tolerance').onchange=e=>change('tolerance',+e.target.value)
+  $('step').onchange=e=>{
+    const step=clamp(Math.round(+e.target.value),1,2000)
+    if(step!==c.step){checkpoint();c.step=step;updateTraceNote(c);renderTools()}
+    e.target.value=step
+  }
+  $('color').onchange=e=>change('color',e.target.value)
+}
+function change(prop,value){
+  if(curve()[prop]!==value){checkpoint();curve()[prop]=value}
+  renderSide();renderTools();draw()
+}
+function editAxes(){
+  draft=structuredClone(project.axes)
+  anchor=0;mode='axes';hidden=false
+  $('side').scrollTop=0
+}
+function axisPanel(){
+  const pair=(key,i)=>`<div class="pair"><div class="between"><h3>${key.toUpperCase()} ${t('axis','轴')}</h3>
+    <select data-axis="${key}" data-key="log"><option value="0">${t('Linear','线性')}</option><option value="1" ${draft[key].log?'selected':''}>Log₁₀</option></select></div>
+    <input data-axis="${key}" data-key="label" maxlength="120" value="${esc(draft[key].label)}" placeholder="${t('Axis title & units','坐标名称及单位')}">
+    ${['min','max'].map((prop,j)=>`<div class="anchor">
+    ${button('mark:'+(i+j),'target',key.toUpperCase()+(j+1),anchor===i+j?'on':'outline')}
+    <input type="number" step="any" data-axis="${key}" data-key="${prop}" value="${draft[key][prop]}" aria-label="${key+prop}">
+    <small class="mono">${Math.round(draft.p[i+j].x)}, ${Math.round(draft.p[i+j].y)}</small></div>`).join('')}</div>`
+  $('side').innerHTML=`<div class="block cal">
+  <div class="title">${icon('target')}<h2>${t('Calibrate axes','标定坐标轴')}</h2></div>
+  <p class="note">${t('Check the proposed bounds. Choose X1, X2, Y1 or Y2, click its tick on the figure, then enter the value. Use the outermost labeled ticks.','核对自动定位的范围。选中 X1、X2、Y1 或 Y2，点击图中对应刻度并填写读数。尽量选最外侧的已知刻度。')}</p>
+  ${button('detect','fit',t('Detect frame again','重新识别边框'),'outline small')}
+  ${pair('x',0)}${pair('y',2)}<div id="axisError" class="error"></div>
+  <div class="flex calactions">${project.pending?'':button('cancelAxes','',t('Cancel','取消'),'outline')}
+  ${button('apply','check',t('Apply calibration','确认标定'),'primary')}</div></div>`
+  $('side').oninput=e=>{
+    const {key,axis}=e.target.dataset
+    if(!axis||!draft)return
+    draft[axis][key]=key==='log'?e.target.value==='1':key==='label'?e.target.value:e.target.valueAsNumber
+  }
+}
+const coords=p=>Math.round(p.x)+', '+Math.round(p.y)
+function applyAxes(){
+  try {
+    const next=calibration(draft)
+    checkpoint()
+    if(project.pending)history=[]
+    delete project.pending
+    for(const c of project.curves)for(const p of c.points)if(p.kind==='gap')p.s=next.fraction(cal.pixel(p.s,0)).x
+    project.axes=draft;cal=next;draft=null;mode='select';render()
+  } catch(e) {
+    $('axisError').textContent=e.message==='axisValues'?t('Enter distinct finite readings. Log inputs must be positive.','两个刻度读数必须不同，对数轴读数须为正。'):t('Mark two distinct ticks on each axis. Axes cannot be parallel.','请在每条轴上标出两个不同的刻度，横纵轴不能平行。')
+  }
+}
+
+
+function renderTable(){
+  const c=curve(), rows=readings(c,cal), n=flags(c).length, comparing=tab==='compare'
+  const folded=$('dataPane').classList.contains('folded')
+  $('tabs').innerHTML=`<button class="tab ${comparing?'':'active'}" data-act="data">${icon('table')}${t('Data points','数据点')} <span class="count">${valid(c)}</span></button>
+  <button class="tab ${comparing?'active':''}" data-act="compare">${icon('compare')}${t('Compare','仿真对比')}</button>
+  <div class="actions spacer">${n&&!comparing?button('flags','warning',n+' '+t('to review','待复核'),'warn small '+(focusFlags?'on':'')):''}
+  ${comparing?button('ref','upload',t('Reference','参考数据'),'small','',!!draft):button('copy','copy',t('Copy X,Y','复制 X,Y'),'small',t('Copy two columns for a spreadsheet','复制两列数据到表格'),!!draft)}
+  ${sq('fold',folded?'up':'down',t('Resize panel','收放面板'),'small')}</div>`
+  const grid=$('grid')
+  if(draft) {
+    grid.innerHTML=`<div class="empty">${icon('axes',22)}${t('Confirm the axis values to start tracing.','请先确认坐标轴标定，再提取曲线。')}</div>`
+    return
+  }
+  if(comparing&&!c.ref.length) {
+    grid.innerHTML=`<div class="empty">${t('Overlay an X,Y reference and measure residuals for ','为下列曲线叠加 X、Y 参考数据并计算残差 · ')}${esc(c.name)}
+    <div class="flex">${button('ref','upload',t('Paste or import CSV','粘贴或导入 CSV'),'outline')}${project.demo?button('sampleRef','',t('Try example','试用示例'),'text'):''}</div></div>`
+    return
+  }
+  if(!rows.length) {
+    grid.innerHTML=`<div class="empty">${t('Pick the line color and trace, or add points manually.','吸取曲线颜色后自动提取，也可用加点工具手动取点。')}</div>`
+    return
+  }
+  const stats=metrics(rows)
+  const prefix=comparing?`<div class="stats">${stats?`<span>n <b>${stats.n}</b></span><span>MAE <b>${fmt(stats.mae,4)}</b></span><span>RMSE <b>${fmt(stats.rmse,4)}</b></span><span>${t('Bias','平均偏差')} <b>${fmt(stats.bias,4)}</b></span>${residualView(rows)}`:t('No overlap','无重叠数据')}${button('removeRef','close',t('Remove','移除'),'small spacer')}</div>`:''
+  const head=comparing?`<th>${t('Reference','参考值')}</th><th>Δ Y</th>`:`<th title="${t('Largest change in Y for a one-pixel shift, not a confidence interval','偏移一像素引起的最大 Y 变化，非置信区间')}">ΔY / px</th><th class="compact">${t('Pixel (x, y)','像素 (x, y)')}</th>`
+  const names=modeNames()
+  grid.innerHTML=prefix+`<table><thead><tr><th>#</th><th title="${esc(project.axes.x.label)}">X</th><th title="${esc(project.axes.y.label)}">Y</th>${head}<th>${t('Status','状态')}</th></tr></thead>
+  <tbody>${rows.map((r,i)=>{
+    if(focusFlags&&n&&!comparing&&['auto','manual'].includes(r.kind))return ''
+    return `<tr data-act="row:${r.index}" class="${selected===r.index?'selected':''}"><td>${i+1}</td><td>${fmt(r.x,8)}</td><td>${fmt(r.y,8)}</td>
+    ${comparing?`<td>${fmt(r.ref)}</td><td>${fmt(r.delta)}</td>`:`<td>${fmt(r.sensitivity,4)}</td><td class="compact">${r.px==null?'—':fmt(r.px,5)+', '+fmt(r.py,5)}</td>`}
+    <td><span class="flag ${r.kind}"><i></i>${names[r.kind]}</span></td></tr>`
+  }).join('')}</tbody></table>`
+  if(selected>=0) grid.querySelector('.selected')?.scrollIntoView({block:'nearest'})
+}
+const screen=p=>({x:origin.x+(p.x+.5)*scaleFactor,y:origin.y+(p.y+.5)*scaleFactor})
+const pixel=p=>({x:(p.x-origin.x)/scaleFactor-.5,y:(p.y-origin.y)/scaleFactor-.5})
+const inside=p=>p.x>=0&&p.x<source.width&&p.y>=0&&p.y<source.height
+function ring(p,r,stroke,fill,w=1.7){
+  ctx.beginPath();ctx.arc(p.x,p.y,r,0,2*Math.PI)
+  ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=w;ctx.strokeStyle=stroke;ctx.stroke()
+}
+function path(points,color,width,dash=[]){
+  ctx.beginPath()
+  let move=true
+  for(const p of points) {
+    if(!p || !Number.isFinite(p.x+p.y)){move=true;continue}
+    const q=screen(p)
+    if(move)ctx.moveTo(q.x,q.y)
+    else ctx.lineTo(q.x,q.y)
+    move=false
+  }
+  ctx.lineWidth=width;ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])
+}
+function paintMask(m){
+  const p=screen({x:m.x0,y:m.y0}),w=(m.x1-m.x0)*scaleFactor,h=(m.y1-m.y0)*scaleFactor
+  ctx.fillStyle='#ff924533';ctx.strokeStyle='#df752a';ctx.lineWidth=1.3
+  ctx.fillRect(p.x,p.y,w,h);ctx.setLineDash([4,3]);ctx.strokeRect(p.x,p.y,w,h);ctx.setLineDash([])
+}
+function draw(){
+  const w=stage.clientWidth,h=stage.clientHeight,dpr=window.devicePixelRatio||1
+  if(w<80||h<80)return
+  if(board.width!==Math.round(w*dpr)||board.height!==Math.round(h*dpr)){
+    board.width=Math.round(w*dpr);board.height=Math.round(h*dpr)
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0)
+  ctx.clearRect(0,0,w,h)
+  const pad=w<600?14:28
+  scaleFactor=Math.min((w-pad*2)/source.width,(h-pad*2)/source.height)*zoom
+  const W=source.width*scaleFactor,H=source.height*scaleFactor
+  pan.x=clamp(pan.x,30-(w+W)/2,(w+W)/2-30)
+  pan.y=clamp(pan.y,30-(h+H)/2,(h+H)/2-30)
+  origin={x:(w-W)/2+pan.x,y:(h-H)/2+pan.y}
+  ctx.save()
+  ctx.shadowColor='#1d365c28';ctx.shadowBlur=14;ctx.shadowOffsetY=3
+  ctx.fillStyle='white';ctx.fillRect(origin.x,origin.y,W,H)
+  ctx.restore()
+  ctx.imageSmoothingEnabled=scaleFactor<3;ctx.imageSmoothingQuality='high'
+  ctx.drawImage(source,origin.x,origin.y,W,H)
+  updateZoom()
+  if(draft){
+    const p=draft.p
+    path(p.slice(0,2),'#2166fb',1.8,[6,4]);path(p.slice(2),'#923af2',1.8,[6,4])
+    for(const i of [0,1,2,3].sort((a,b)=>(a===anchor)-(b===anchor))){
+      const q=screen(p[i]), color=i<2?'#245ce5':'#843be5'
+      ring(q,i===anchor?6:4,'white',color,1.5)
+      const x=clamp(q.x+(i<2?-15:-40),0,w-30),y=clamp(q.y+(i<2?9:-22),0,h-20)
+      ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,30,20,4);ctx.fill()
+      ctx.fillStyle='#fff';ctx.font='600 12px Segoe UI,sans-serif';ctx.fillText(['X1','X2','Y1','Y2'][i],x+7,y+14)
+    }
+    return
+  }
+  if(hidden)return
+  if(mode==='mask') project.mask.forEach(paintMask)
+  if(gesture?.kind==='mask')paintMask(rect(gesture.first,gesture.last))
+  const c=curve()
+  if(c.ref.length) {
+    ctx.save()
+    const corners=[[0,0],[1,0],[1,1],[0,1]].map(a=>screen(cal.pixel(...a)))
+    ctx.beginPath();for(const p of corners)ctx.lineTo(p.x,p.y)
+    ctx.closePath();ctx.clip()
+    path(c.ref.map(p=>cal.project(p.x,p.y)),'#172749',2,[6,4])
+    ctx.restore()
+  }
+  for(const v of project.curves) {
+    if(!v.visible)continue
+    const current=v===c
+    const points=v.points
+    const radius=clamp(v.step*scaleFactor*.28,2.1,3.9)
+    for(let i=0;i<points.length;i++) {
+      const p=points[i], focused=current&&selected===i
+      if(p.kind==='gap'){
+        if(current) {
+          const a=cal.pixel(p.s,0),b=cal.pixel(p.s,1)
+          if(focused)path([a,b],'#ea8a15',1.6,[3,3])
+          ring(screen(a),3,'white','#ee921c',1)
+        }
+        continue
+      }
+      const q=screen(p)
+      if(q.x<0||q.x>w||q.y<0||q.y>h)continue
+      if(focused)ring(q,10,'#172749','#ffffff80')
+      if(current)ring(q,radius,p.kind==='check'?'#cf690b':v.color,p.kind==='check'?'#ffe1a6':'white',1.7)
+      else ring(q,1.8,'#ffffffdd',v.color,.85)
+    }
+  }
+}
+function magnify(p,q){
+  const canvas=$('loupe'),g=canvas.getContext('2d')
+  canvas.hidden=false
+  canvas.style.left=clamp(q.x+(q.x+182<stage.clientWidth?22:-176),0,stage.clientWidth-157)+'px'
+  canvas.style.top=clamp(q.y-162,0,stage.clientHeight-157)+'px'
+  g.fillStyle='white';g.fillRect(0,0,151,151);g.imageSmoothingEnabled=false
+  g.drawImage(source,Math.round(p.x)-10,Math.round(p.y)-10,21,21,0,0,151,151)
+  g.fillStyle='#ec2956';g.fillRect(75,0,1,151);g.fillRect(0,75,151,1);g.strokeStyle='#ec2956';g.strokeRect(72,72,7,7)
+}
+function magnification(factor,q={x:stage.clientWidth/2,y:stage.clientHeight/2}){
+  const previous=zoom
+  zoom=clamp(zoom*factor,.4,30)
+  pan.x+=(q.x-stage.clientWidth/2-pan.x)*(1-zoom/previous)
+  pan.y+=(q.y-stage.clientHeight/2-pan.y)*(1-zoom/previous)
+  draw()
+}
+function rect(a,b) {return {x0:Math.min(a.x,b.x),x1:Math.max(a.x,b.x),y0:Math.min(a.y,b.y),y1:Math.max(a.y,b.y)}}
+function at(e){const box=board.getBoundingClientRect();return {x:e.clientX-box.left,y:e.clientY-box.top}}
+function nearest(q) {
+  let best=-1, d=12
+  if(!curve().visible||hidden)return best
+  curve().points.forEach((p,i)=>{
+    const r=dist(q,screen(p))
+    if(r<d){d=r;best=i}
+  })
+  return best
+}
+function sortPoints(point){
+  const order=p=>p.kind==='gap'?p.s:cal.fraction(p).x
+  curve().points.sort((a,b)=>order(a)-order(b))
+  selected=curve().points.indexOf(point)
+}
+function erasePoint(i) {
+  if(i<0)return
+  checkpoint()
+  const points=curve().points,p=points[i]
+  if(p.kind==='gap'||p.kind==='manual')points.splice(i,1)
+  else points[i]={kind:'gap',s:cal.fraction(p).x}
+  selected=-1;render()
+}
+function setMode(next) {
+  mode=next
+  if(!['pan','select'].includes(mode))hidden=false
+  renderTools();renderSide();draw()
+}
+board.onpointerdown=e=>{
+  if(gesture || e.button>1)return
+  const q=at(e), p=pixel(q)
+  stage.focus({preventScroll:true})
+  board.setPointerCapture(e.pointerId)
+  if(e.button===1||hold||mode==='pan'){
+    gesture={kind:'pan',q,pan:{...pan}};board.style.cursor='grabbing';return
+  }
+  if(!inside(p))return
+  if(draft) {
+    draft.p[anchor]=p
+    anchor=(anchor+1)%4;renderSide();renderTools();draw();return
+  }
+  const c=curve(), i=nearest(q)
+  if(mode==='pipette') {
+    const j=4*(clamp(Math.round(p.y),0,image.height-1)*image.width+clamp(Math.round(p.x),0,image.width-1))
+    change('color',hex([...image.data.slice(j,j+3)]));setMode('select')
+  } else if(mode==='point') {
+    checkpoint()
+    const mark={...p,kind:'manual'}
+    const f=cal.fraction(p).x
+    let gap=-1,threshold=c.step*.5/cal.w
+    c.points.forEach((pt,j)=>{
+      if(pt.kind==='gap'&&Math.abs(pt.s-f)<=threshold){gap=j;threshold=Math.abs(pt.s-f)}
+    })
+    if(gap>=0)c.points[gap]=mark
+    else c.points.push(mark)
+    c.visible=true;sortPoints(mark);render()
+  } else if(mode==='mask')gesture={kind:'mask',first:p,last:p}
+  else if(mode==='erase')erasePoint(i)
+  else {
+    selected=i
+    if(i!==-1)gesture={kind:'move',q,i,started:false}
+    else gesture={kind:'pan',q,pan:{...pan}}
+    renderTable();draw()
+  }
+}
+board.onpointermove=e=>{
+  const q=at(e),p=pixel(q)
+  if(gesture?.kind==='pan'){
+    pan={x:gesture.pan.x+q.x-gesture.q.x,y:gesture.pan.y+q.y-gesture.q.y}
+    draw();return
+  }
+  if(!inside(p)){$('status').textContent='';$('loupe').hidden=true;return}
+  const v=cal.value(p)
+  $('status').textContent=draft?coords(p)+' px':'X  '+fmt(v.x)+'   ·   Y  '+fmt(v.y)
+  if(['axes','pipette','point'].includes(mode)||gesture?.kind==='move')magnify(p,q)
+  if(gesture?.kind==='move' && (gesture.started||dist(q,gesture.q)>2)){
+    if(!gesture.started){checkpoint();gesture.started=true}
+    curve().points[gesture.i]={...p,kind:'manual'}
+    draw()
+  }else if(gesture?.kind==='mask'){gesture.last=p;draw()}
+  else if(mode==='select'&&!hold)board.style.cursor=nearest(q)>=0?'move':'default'
+}
+board.onpointerup=board.onpointercancel=()=>{
+  const g=gesture
+  gesture=null
+  if(!g)return
+  if(g.kind==='move'&&g.started)sortPoints(curve().points[g.i])
+  if(g.kind==='mask'){
+    const m=rect(g.first,g.last)
+    if((m.x1-m.x0)*scaleFactor>3&&(m.y1-m.y0)*scaleFactor>3){
+      checkpoint();project.mask.push(m)
+    } else {
+      const i=project.mask.findIndex(r=>m.x0>=r.x0&&m.x0<=r.x1&&m.y0>=r.y0&&m.y0<=r.y1)
+      if(i!==-1){checkpoint();project.mask.splice(i,1)}
+    }
+  }
+  if(g.kind==='pan'){board.style.cursor=hold||mode==='pan'?'grab':'default';return}
+  render()
+}
+board.onpointerleave=()=>{$('loupe').hidden=true;$('status').textContent=''}
+board.onwheel=e=>{e.preventDefault();$('loupe').hidden=true;magnification(Math.exp(-e.deltaY*.0015),at(e))}
+
+// A symmetric residual plot in calibrated X. No segment spans a missing sample.
+function residualView(rows) {
+  const values=rows.filter(r=>Number.isFinite(r.delta))
+  if(!values.length)return ''
+  const worst=values.reduce((a,b)=>Math.abs(a.delta)>=Math.abs(b.delta)?a:b)
+  const peak=Math.abs(worst.delta)
+  const width=180,mid=18
+  const dots=values.map(r=>{
+    const x=cal.x.fraction(r.x)*width
+    if(!Number.isFinite(x)||x<-.001||x>width+.001)return ''
+    const y=mid-(peak?r.delta/peak*15:0)
+    return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${r===worst?2.8:1.65}" fill="${r===worst?'#e57c21':'#245ce5'}"/>`
+  }).join('')
+  const title=t('Go to largest absolute residual','定位最大绝对残差')+' · X = '+fmt(worst.x)+', ΔY = '+fmt(worst.delta)
+  return `<button class="residual" data-act="row:${worst.index}" title="${title}" aria-label="${title}">
+    <svg width="186" height="36" viewBox="-3 0 186 36" aria-hidden="true"><path d="M0 18H180" stroke="#a2b1c9" stroke-dasharray="3 3"/>${dots}</svg>
+    <span>max |ΔY| <b>${fmt(peak,4)}</b></span>${icon('target',15)}</button>`
+}
+
+function popup(el,html) {
+  const m=$('menu'), a=el.getBoundingClientRect()
+  m.innerHTML=html;m.hidden=false
+  m.style.left=clamp(a.right-m.offsetWidth,8,innerWidth-m.offsetWidth-8)+'px'
+  m.style.top=(a.bottom+m.offsetHeight+12<innerHeight?a.bottom+5:a.top-m.offsetHeight-5)+'px'
+}
+function dialog(title,content,action,label){
+  modal.innerHTML=`<div class="between"><h2>${title}</h2>${sq('close','close',t('Close','关闭'))}</div>${content}<div class="error" id="error"></div>
+    ${action?`<div class="actions">${button('close','',t('Cancel','取消'),'outline')}${button(action,'',label,'primary')}</div>`:''}`
+  if(!modal.open)modal.showModal()
+}
+function help(){
+  dialog(t('Quick guide','使用指南'),t(`
+  <p><b>1 · Import a figure</b><br>Drop a PNG, JPEG or WebP, or paste a screenshot. Use one Cartesian plot per image. The demo shows synthetic photoluminescence spectra.</p>
+  <p><b>2 · Calibrate</b><br>Set two ticks per axis and enter their actual readings, even for log scales. The frame is a guess. Check all four ticks. Only this range is traced.</p>
+  <p><b>3 · Extract</b><br>Pick a line color and mask the legend (M). Set the maximum spacing in pixels and trace. A new trace replaces the active points. Undo with Ctrl+Z. Add a separate curve for each color.</p>
+  <p><b>4 · Review</b><br>Drag points with Select (V), add (P) or erase (E). Orange marks indicate ambiguous matches or missing samples. Gaps stay blank. ΔY / px is sensitivity to a one-pixel shift, not experimental uncertainty. O hides the overlay. Scroll to zoom, hold Space to pan.</p>
+  <p><b>5 · Compare and save</b><br>Match units before comparing. Residuals are Y minus linearly interpolated reference, with no extrapolation. Marked values are included. Export a ZIP to preserve your work before leaving. It includes the source image.</p>`,`
+  <p><b>1 · 导入图片</b><br>粘贴截图或拖入 PNG、JPEG、WebP。每张图片保留一幅笛卡尔坐标图。示例为合成的光致发光光谱。</p>
+  <p><b>2 · 标定坐标轴</b><br>在每条轴上各选两个已知刻度，填写实际读数。对数轴也填写原值。自动识别的边框需要核对，提取仅限标定范围。</p>
+  <p><b>3 · 提取曲线</b><br>用吸管取色，用遮罩（M）排除图例。设置最大采样间距后提取。再次提取会替换当前曲线的点，Ctrl+Z 可撤销。不同颜色请分别添加曲线。</p>
+  <p><b>4 · 逐点复核</b><br>选择（V）可拖动修正，加点（P）、擦除（E）能手动编辑。橙色表示待复核或缺失，缺失值留空。ΔY / px 表示偏移一个像素时的读图灵敏度，并非实验不确定度。O 隐藏叠加层，滚轮缩放，按住空格平移。</p>
+  <p><b>5 · 对比和保存</b><br>请先统一单位。残差为提取值减去线性插值的参考值，不外推。统计含待复核点。离开前请导出 ZIP 保存工作，包内含原始图像。</p>`))
+}
+function referenceDialog(){
+  dialog(t('Compare with a reference','与仿真或参考数据对比'),`<p>${esc(curve().name)} · ${t('Paste X,Y in the same units. We use the first two columns, interpolate linearly at traced X and never extrapolate. ΔY = traced − reference.','粘贴单位一致的 X、Y 数据。取前两列，在提取点的 X 位置线性插值，不做外推。ΔY = 提取值 − 参考值。')}</p>
+    ${button('browseRef','upload',t('Open CSV / TSV / TXT','打开 CSV / TSV / TXT'),'outline')}
+    <textarea rows="7" id="refText" placeholder="X,Y&#10;400,0.12&#10;410,0.15" class="mono"></textarea>`,'compareNow',t('Compare','开始对比'))
+  $('refText').focus()
+}
+function compareWith(ref){
+  checkpoint();curve().ref=ref;tab='compare';hidden=false;modal.close();render()
+}
+function guarded(callback) {
+  if(dirty&&!confirm(t('Replace this project? Unsaved changes will be lost.','替换当前项目？未导出的修改会丢失。')))return
+  callback()
+}
+function validate(data,w,h) {
+  const finite=Number.isFinite, ok=v=>{if(!v)throw Error('project')}
+  const point=p=>finite(p.x)&&finite(p.y)
+  const text=s=>typeof s==='string'&&s.length<=512
+  ok(data.notes===undefined||(typeof data.notes==='string'&&data.notes.length<=4000))
+  ok(data.version===1&&text(data.name)&&Array.isArray(data.curves)&&data.curves.length>=1&&data.curves.length<=100)
+  const a=data.axes
+  ok(Array.isArray(a.p)&&a.p.length===4&&a.p.every(p=>point(p)&&p.x>=0&&p.y>=0&&p.x<=w&&p.y<=h))
+  for(const k of ['x','y'])ok(text(a[k].label)&&typeof a[k].log==='boolean')
+  calibration(a)
+  ok(Array.isArray(data.mask)&&data.mask.length<1000&&data.mask.every(m=>[m.x0,m.x1,m.y0,m.y1].every(finite)))
+  for(const c of data.curves){
+    ok(text(c.name)&&typeof c.color==='string'&&/^#[a-f\d]{6}$/i.test(c.color)&&typeof c.visible==='boolean')
+    ok(Number.isInteger(c.step)&&c.step>=1&&c.step<=2000&&Number.isInteger(c.tolerance)&&c.tolerance>=1&&c.tolerance<=200)
+    ok(Array.isArray(c.points)&&c.points.length<=100000&&c.points.every(p=>p.kind==='gap'?finite(p.s):point(p)&&['auto','manual','check'].includes(p.kind)))
+    ok(Array.isArray(c.ref)&&c.ref.length<=100000&&c.ref.every((p,i)=>point(p)&&(!i||c.ref[i-1].x<p.x)))
+  }
+  delete data.pending
+}
+async function openFile(file){
+  if(!file)return
+  try{
+    if(file.size>96*1024*1024)throw Error('size')
+    let data,blob=file
+    if(/\.json$/i.test(file.name)) {
+      data=JSON.parse(await file.text())
+      if(!/^data:image\/png;base64,/.test(data.image))throw Error()
+      blob=new Blob([decodePNG(data.image)],{type:'image/png'})
+      delete data.image
+    }else if(!/^image\/(png|jpeg|webp)$/i.test(file.type)&&!/\.(png|jpe?g|webp)$/i.test(file.name))throw Error()
+    const pic=await createImageBitmap(blob)
+    const canvas=makeCanvas(), w=canvas.width=pic.width,h=canvas.height=pic.height
+    if(Math.min(w,h)<24||Math.max(w,h)>10000||w*h>20000000){pic.close();throw Error('size')}
+    const g=canvas.getContext('2d',{willReadFrequently:true})
+    g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(pic,0,0);pic.close()
+    const isNew=!data
+    if(data) validate(data,w,h)
+    else data={version:1,name:file.name,pending:true,mask:[],axes:{
+      p:frame(g.getImageData(0,0,w,h)),x:{min:0,max:1,log:false,label:'X'},y:{min:0,max:1,log:false,label:'Y'}}}
+    guarded(()=>{setup(data,canvas,isNew);modal.close()})
+  }catch(e){
+    const msg=e.message==='size'?t('Use a cropped image, 24–10000 px per side, up to 20 MP and 96 MB.','请裁剪图片。单边 24 至 10000 像素，最多 2000 万像素，文件不超过 96 MB。'):t('Cannot open this file. Use PNG, JPEG, WebP or a TracePlot project.','无法打开，请选择 PNG、JPEG、WebP 图片或 TracePlot 工程。')
+    if(modal.open)$('error').textContent=msg
+    else notify(msg)
+  }
+}
+function decodePNG(url) {
+  const s=atob(url.split(',')[1]), a=new Uint8Array(s.length)
+  for(let i=0;i<a.length;i++)a[i]=s.charCodeAt(i)
+  return a
+}
+function save(data,suffix,mime){
+  const blob=data instanceof Blob?data:new Blob([data],{type:mime})
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(blob)
+  a.download=project.name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'_').slice(0,120)+suffix
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function exportFile(kind){
+  if(kind==='csv')return save('\ufeff'+table(project),'.csv','text/csv;charset=utf-8')
+  if(kind==='python')return save(pythonScript(project),'_replot.py','text/plain')
+  const url=source.toDataURL()
+  const json=JSON.stringify({...project,image:url})
+  if(kind==='project')save(json,'.trace.json','application/json')
+  else save(zip({'data.csv':'\ufeff'+table(project),'replot.py':pythonScript(project),'project.trace.json':json,
+    ...(project.notes?{'citation.txt':project.notes+'\n'}:{}),
+    'source.png':decodePNG(url),'README.txt':t('TracePlot 1 | Research bundle','TracePlot 1 | 科研复核包')+'\n\n'+
+    t(`Import project.trace.json in TracePlot to review the calibration, masks, references and pixel coordinates.
+Run python replot.py with Matplotlib 3.6+ to create PNG & SVG. Use --stats-only without Matplotlib.
+data.csv includes all curves, even hidden overlays. gap = no Y, check = review, manual = user edit.
+y_per_pixel is a local sensitivity, not experimental uncertainty. Reference values use linear interpolation in X without extrapolation. Residuals = digitized minus reference. Check points are included.
+source.png is the decoded figure on white. Check redistribution rights before sharing.`,
+    `在 TracePlot 中导入 project.trace.json 即可复核标定、遮罩、参考数据和像素坐标。
+使用 Matplotlib 3.6+ 执行 python replot.py 生成 PNG 和 SVG。不安装绘图库时可加 --stats-only。
+data.csv 含所有曲线，包括隐藏的叠加层。gap 为缺失，check 为待复核，manual 为手动修改。
+y_per_pixel 为局部灵敏度，不代表实验不确定度。参考值采用线性插值，不外推。残差为提取值减参考值。统计包含待复核点。
+source.png 为白底解码图。分享前请确认原图授权。`)}),'_trace.zip')
+  dirty=false
+}
+async function copyData(){
+  const text=xyTable(curve(),cal)
+  try{await navigator.clipboard.writeText(text);notify(t('X,Y copied as TSV','已复制 X、Y 两列，可直接粘贴到表格'))}
+  catch{dialog(t('Copy with Ctrl+C','按 Ctrl+C 复制'),'<textarea rows="8" id="clip"></textarea>');$('clip').value=text;$('clip').select()}
+}
+function execute(id,el){
+  const [action,key]=id.split(':'),i=Number(key),c=curve()
+  if(draft&&!['import','language','help','close','browse','example','mark','apply','cancelAxes','detect','pan','plus','minus','fit','fold','data','compare'].includes(action))return
+  switch(action){
+    case 'help':return help()
+    case 'language':zh=!zh;location.hash=zh?'zh':'en';break
+    case 'close':return modal.close()
+    case 'import':return dialog(t('Import figure or project','导入图片或工程'),`<button class="drop" data-act="browse">${icon('upload',26)}${t('Drop a file or click to browse','拖入文件或点击选择')}<small>PNG · JPEG · WebP · .trace.json</small></button>
+      <p>${t('Paste a screenshot with Ctrl+V. Everything stays on your device.','也可按 Ctrl+V 粘贴截图。所有操作在本机完成。')}</p>${button('example','waves',t('Open demo spectra','打开光谱示例'),'text')}`)
+    case 'browse':return $('file').click()
+    case 'example':return guarded(()=>{modal.close();example()})
+    case 'notes':
+      dialog(t('Source & notes','来源和备注'),`<p>${t('Record the DOI, figure number, reference source and processing choices. Saved in the project and in citation.txt inside the ZIP.','记录论文 DOI、图号、参考数据来源及处理方法。备注会随工程保存，并写入复核包的 citation.txt。')}</p><textarea id="notes" rows="7" maxlength="4000"></textarea>`,'saveNotes',t('Save','保存'))
+      $('notes').value=project.notes||''
+      return $('notes').focus()
+    case 'saveNotes':checkpoint();project.notes=$('notes').value.trim();modal.close();break
+    case 'export':return popup(el,button('bundle','box',t('Research bundle · ZIP','科研复核包 · ZIP'),'text')+'<hr>'+button('csv','table',t('All curves · CSV','全部曲线 · CSV'))+button('python','code',t('Replot · Python','重绘脚本 · Python'))+button('project','save',t('Save project · JSON','保存工程 · JSON'))+'<hr>'+button('notes','edit',t('Source & notes','来源和备注')))
+    case 'bundle':case 'csv':case 'python':case 'project':return exportFile(action)
+    case 'calibrate':editAxes();break
+    case 'cancelAxes':if(!project.pending){draft=null;mode='select'}break
+    case 'detect':draft.p=frame(image);anchor=0;mode='axes';break
+    case 'mark':anchor=i;mode='axes';break
+    case 'apply':return applyAxes()
+    case 'select':case 'point':case 'pan':case 'mask':case 'erase':case 'pipette':return setMode(mode===action?(draft?'axes':'select'):action)
+    case 'overlay':hidden=!hidden;break
+    case 'minus':return magnification(.8)
+    case 'plus':return magnification(1.25)
+    case 'fit':zoom=1;pan={x:0,y:0};return draw()
+    case 'undo':return restore(history,future)
+    case 'redo':return restore(future,history)
+    case 'trace':{
+      const points=trace(image,project.axes,c,project.mask)
+      if(!points.some(p=>p.kind!=='gap'))return notify(t('No match. Pick a line color or increase tolerance.','未匹配到曲线，请重新取色或调高容差。'))
+      checkpoint();c.tracedWith=traceSettings(c);c.points=points;c.visible=true;hidden=false;mode='select';selected=-1;focusFlags=false
+      notify(units(valid(c))+' · '+flags(c).length+t(' to review',' 待复核'))
+      break
+    }
+    case 'new':
+      if(project.curves.length>=100)return notify(t('100 curves maximum','最多支持 100 条曲线'))
+      checkpoint()
+      project.curves.push(newCurve(project.curves.length+1,colors.find(color=>!project.curves.some(v=>v.color===color))??'#222222'))
+      active=project.curves.length-1;selected=-1;focusFlags=false;mode='pipette';hidden=false;tab='data';break
+    case 'eye':project.curves[i].visible=!project.curves[i].visible;hidden=false;break
+    case 'more':return popup(el,button('rename:'+i,'edit',t('Rename','重命名'))+button('clear:'+i,'erase',t('Clear points','清空数据点'))+button('remove:'+i,'bin',t('Delete curve','删除曲线'),'danger',t('Delete curve','删除曲线'),project.curves.length<2))
+    case 'rename':
+      dialog(t('Curve name','曲线名称'),`<input id="name" maxlength="90" value="${esc(project.curves[i].name)}">`,'name:'+i,t('Save','保存'))
+      return $('name').select()
+    case 'name':if(!$('name').value.trim())return
+      checkpoint();project.curves[i].name=$('name').value.trim();modal.close();break
+    case 'clear':checkpoint();project.curves[i].points=[];selected=-1;break
+    case 'remove':checkpoint();project.curves.splice(i,1);active=Math.min(project.curves.length-1,active-(i<active?1:0));selected=-1;break
+    case 'series':active=i;selected=-1;focusFlags=false;mode='select';break
+    case 'less':case 'moreStep':return change('step',clamp(c.step+(action==='less'?-1:1),1,2000))
+    case 'color':mode='select';return change('color',key)
+    case 'fold':$('dataPane').classList.toggle('folded');return renderTable()
+    case 'data':case 'compare':tab=action;$('dataPane').classList.remove('folded');return renderTable()
+    case 'flags':focusFlags=!focusFlags;selected=-1;$('dataPane').classList.remove('folded');break
+    case 'row':{
+      selected=i;c.visible=true;hidden=false
+      const p=c.points[i], q=screen(p.kind==='gap'?cal.pixel(p.s,.5):p)
+      if(q.x<12||q.y<12||q.x>stage.clientWidth-12||q.y>stage.clientHeight-12){
+        pan.x+=stage.clientWidth/2-q.x;pan.y+=stage.clientHeight/2-q.y
+      }
+      renderSide();renderTools();renderTable();return draw()
+    }
+    case 'ref':return referenceDialog()
+    case 'browseRef':return $('reference').click()
+    case 'compareNow':
+      try{return compareWith(parseReference($('refText').value))}
+      catch{$('error').textContent=t('Use at least two numeric rows with unique X. Decimal point required.','请提供至少两行数值，X 不可重复，小数点用英文句点。');return}
+    case 'removeRef':return compareWith([])
+    case 'sampleRef':return compareWith(Array.from({length:81},(_,j)=>({x:400+5*j,y:spectrum(active%3,397+5*j)*.975})))
+    case 'copy':return copyData()
+  }
+  render()
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]')
+  $('menu').hidden=true
+  if(el) execute(el.dataset.act,el)
+})
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')$('menu').hidden=true
+  if(modal.open){
+    if(e.key==='Enter'&&$('name'))modal.querySelector('.primary').click()
+    return
+  }
+  if(e.target.matches('input,textarea,select'))return
+  if(e.key==='Enter'&&e.target.matches('.series'))return e.target.click()
+  const k=e.key.toLowerCase()
+  if(e.ctrlKey||e.metaKey){
+    if(!['z','y','s'].includes(k))return
+    e.preventDefault();return execute(k==='s'?'project':k==='y'||e.shiftKey?'redo':'undo')
+  }
+  if(k===' '&&!e.target.matches('button')){e.preventDefault();hold=true;board.style.cursor='grab';return}
+  if(e.repeat)return
+  if(k==='delete'&&!draft)return erasePoint(selected)
+  const action=({v:'select',p:'point',m:'mask',e:'erase',h:'pan',o:'overlay',f:'fit',escape:draft?'cancelAxes':'select'})[k]
+  if(action)execute(action)
+})
+document.addEventListener('keyup',e=>{if(e.key===' '){hold=false;renderTools()}})
+window.onblur=()=>hold=false
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
+$('file').onchange=e=>{openFile(e.target.files[0]);e.target.value=''}
+$('reference').onchange=async e=>{
+  const file=e.target.files[0];e.target.value=''
+  if(file&&$('refText'))$('refText').value=await file.text()
+}
+document.onpaste=e=>{
+  const file=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'))
+  if(file){e.preventDefault();openFile(file)}
+}
+document.ondragover=e=>{e.preventDefault();document.body.classList.add('dropping')}
+document.ondragleave=e=>{if(!e.relatedTarget)document.body.classList.remove('dropping')}
+document.ondrop=e=>{
+  e.preventDefault();document.body.classList.remove('dropping')
+  openFile(e.dataTransfer.files[0])
+}
+$('grip').onpointerdown=e=>{
+  const grip=e.target,pane=$('dataPane'),start=pane.offsetHeight
+  grip.setPointerCapture(e.pointerId)
+  pane.classList.remove('folded')
+  grip.onpointermove=m=>pane.style.height=clamp(start+e.clientY-m.clientY,60,innerHeight*.64)+'px'
+  grip.onlostpointercapture=()=>{grip.onpointermove=null;renderTable()}
+}
+new ResizeObserver(()=>draw()).observe(stage)
+example()
+
+</script>
+</body>
+</html>
