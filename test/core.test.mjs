@@ -148,3 +148,27 @@ test('the example reference parses and the generated page contains no network de
   assert.doesNotMatch(html,/<script\s+[^>]*src=|<link\s+[^>]*href=|\bfetch\(|\bXMLHttpRequest\b/)
   new Function(html.match(/<script type="module">([\s\S]+)<\/script>/)[1])
 })
+
+test('a merged same-color crossing is flagged, never silently accepted as one curve',()=>{
+  const a=canvas()
+  for(let x=300;x<=400;x++)for(let k=-2;k<=2;k++){
+    a.ink(x,200+x-350+k)
+    a.ink(x,200-x+350+k)
+  }
+  const points=trace(a,axes,{...options,step:1})
+  const joined=points.filter(p=>p.x>=348&&p.x<=352)
+  assert.equal(joined.length,5)
+  assert.ok(joined.every(p=>p.kind==='check'))
+  const masked=trace(a,axes,{...options,step:1},[{x0:349,x1:351,y0:190,y1:210}])
+  assert.ok(masked.slice(309,312).every(p=>p.kind==='gap'))
+})
+
+test('distant distractors on either side do not flag a clean single-band interval',()=>{
+  const a=canvas()
+  for(let x=40;x<=640;x++){
+    a.ink(x,200)
+    if(x<=100||x>=600)a.ink(x,75)
+  }
+  const points=trace(a,axes,options)
+  assert.ok(points.filter(p=>p.x>100&&p.x<600).every(p=>p.kind==='auto'))
+})

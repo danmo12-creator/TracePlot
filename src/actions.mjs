@@ -11,12 +11,12 @@ function dialog(title,content,action,label){
 }
 function help(){
   dialog(t('Quick guide','使用指南'),t(`
-  <p><b>1 · Import a figure</b><br>Drop a PNG, JPEG or WebP, or paste a screenshot. Use one Cartesian plot per image. The demo shows synthetic photoluminescence spectra.</p>
+  <p><b>1 · Import a figure</b><br>Drop a PDF, pick a page and select a plot including its ticks. You can also drop a PNG, JPEG or WebP, or paste a screenshot. Use one Cartesian plot per image.</p>
   <p><b>2 · Calibrate</b><br>Set two ticks per axis and enter their actual readings, even for log scales. The frame is a guess. Check all four ticks. Only this range is traced.</p>
   <p><b>3 · Extract</b><br>Pick a line color and mask the legend (M). Set the maximum spacing in pixels and trace. A new trace replaces the active points. Undo with Ctrl+Z. Add a separate curve for each color.</p>
   <p><b>4 · Review</b><br>Drag points with Select (V), add (P) or erase (E). Orange marks indicate ambiguous matches or missing samples. Gaps stay blank. ΔY / px is sensitivity to a one-pixel shift, not experimental uncertainty. O hides the overlay. Scroll to zoom, hold Space to pan.</p>
   <p><b>5 · Compare and save</b><br>Match units before comparing. Residuals are Y minus linearly interpolated reference, with no extrapolation. Marked values are included. Export a ZIP to preserve your work before leaving. It includes the source image.</p>`,`
-  <p><b>1 · 导入图片</b><br>粘贴截图或拖入 PNG、JPEG、WebP。每张图片保留一幅笛卡尔坐标图。示例为合成的光致发光光谱。</p>
+  <p><b>1 · 导入图片</b><br>拖入 PDF，选择页码并框选图表，保留刻度。也可粘贴截图或拖入 PNG、JPEG、WebP。每张图片保留一幅笛卡尔坐标图。</p>
   <p><b>2 · 标定坐标轴</b><br>在每条轴上各选两个已知刻度，填写实际读数。对数轴也填写原值。自动识别的边框需要核对，提取仅限标定范围。</p>
   <p><b>3 · 提取曲线</b><br>用吸管取色，用遮罩（M）排除图例。设置最大采样间距后提取。再次提取会替换当前曲线的点，Ctrl+Z 可撤销。不同颜色请分别添加曲线。</p>
   <p><b>4 · 逐点复核</b><br>选择（V）可拖动修正，加点（P）、擦除（E）能手动编辑。橙色表示待复核或缺失，缺失值留空。ΔY / px 表示偏移一个像素时的读图灵敏度，并非实验不确定度。O 隐藏叠加层，滚轮缩放，按住空格平移。</p>
@@ -41,6 +41,12 @@ function validate(data,w,h) {
   const text=s=>typeof s==='string'&&s.length<=512
   ok(data.notes===undefined||(typeof data.notes==='string'&&data.notes.length<=4000))
   ok(data.version===1&&text(data.name)&&Array.isArray(data.curves)&&data.curves.length>=1&&data.curves.length<=100)
+  if(data.pdfSource!==undefined){
+    const s=data.pdfSource, r=s?.crop
+    ok(s&&text(s.file)&&text(s.pdfjs)&&Number.isSafeInteger(s.page)&&s.page>0)
+    ok([150,300,450].includes(s.dpi)&&[0,90,180,270].includes(s.rotation))
+    ok(r&&[r.x,r.y].every(v=>Number.isSafeInteger(v)&&v>=0)&&r.w===w&&r.h===h)
+  }
   const a=data.axes
   ok(Array.isArray(a.p)&&a.p.length===4&&a.p.every(p=>point(p)&&p.x>=0&&p.y>=0&&p.x<=w&&p.y<=h))
   for(const k of ['x','y'])ok(text(a[k].label)&&typeof a[k].log==='boolean')
@@ -54,10 +60,27 @@ function validate(data,w,h) {
   }
   delete data.pending
 }
+function importCanvas(canvas,name,data,pdfSource){
+  const {width:w,height:h}=canvas,isNew=!data
+  if(data)validate(data,w,h)
+  guarded(()=>{
+    let pixels
+    if(isNew){
+      pixels=canvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h)
+      data={version:1,name,pending:true,mask:[],axes:{
+        p:frame(pixels),x:{min:0,max:1,log:false,label:'X'},y:{min:0,max:1,log:false,label:'Y'}}}
+      if(pdfSource)data.pdfSource=pdfSource
+    }
+    setup(data,canvas,isNew,pixels)
+    modal.close()
+  })
+}
 async function openFile(file){
   if(!file)return
+  if(modal.open&&$('pdfSheet'))return
   try{
     if(file.size>96*1024*1024)throw Error('size')
+    if(file.type==='application/pdf'||/\.pdf$/i.test(file.name))return openPdf(file)
     let data,blob=file
     if(/\.json$/i.test(file.name)) {
       data=JSON.parse(await file.text())
@@ -70,13 +93,9 @@ async function openFile(file){
     if(Math.min(w,h)<24||Math.max(w,h)>10000||w*h>20000000){pic.close();throw Error('size')}
     const g=canvas.getContext('2d',{willReadFrequently:true})
     g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(pic,0,0);pic.close()
-    const isNew=!data
-    if(data) validate(data,w,h)
-    else data={version:1,name:file.name,pending:true,mask:[],axes:{
-      p:frame(g.getImageData(0,0,w,h)),x:{min:0,max:1,log:false,label:'X'},y:{min:0,max:1,log:false,label:'Y'}}}
-    guarded(()=>{setup(data,canvas,isNew);modal.close()})
+    importCanvas(canvas,file.name,data)
   }catch(e){
-    const msg=e.message==='size'?t('Use a cropped image, 24–10000 px per side, up to 20 MP and 96 MB.','请裁剪图片。单边 24 至 10000 像素，最多 2000 万像素，文件不超过 96 MB。'):t('Cannot open this file. Use PNG, JPEG, WebP or a TracePlot project.','无法打开，请选择 PNG、JPEG、WebP 图片或 TracePlot 工程。')
+    const msg=e.message==='size'?t('Use a file up to 96 MB. Images must be 24–10000 px per side, up to 20 MP.','文件不超过 96 MB，图片单边 24 至 10000 像素，最多 2000 万像素。'):t('Use PDF, PNG, JPEG, WebP or a TracePlot project.','请选择 PDF、PNG、JPEG、WebP 或 TracePlot 工程。')
     if(modal.open)$('error').textContent=msg
     else notify(msg)
   }
@@ -127,7 +146,7 @@ function execute(id,el){
     case 'help':return help()
     case 'language':zh=!zh;location.hash=zh?'zh':'en';break
     case 'close':return modal.close()
-    case 'import':return dialog(t('Import figure or project','导入图片或工程'),`<button class="drop" data-act="browse">${icon('upload',26)}${t('Drop a file or click to browse','拖入文件或点击选择')}<small>PNG · JPEG · WebP · .trace.json</small></button>
+    case 'import':return dialog(t('Import figure or project','导入图片或工程'),`<button class="drop" data-act="browse">${icon('upload',26)}${t('Drop a file or click to browse','拖入文件或点击选择')}<small>PDF · PNG · JPEG · WebP · .trace.json</small></button>
       <p>${t('Paste a screenshot with Ctrl+V. Everything stays on your device.','也可按 Ctrl+V 粘贴截图。所有操作在本机完成。')}</p>${button('example','waves',t('Open demo spectra','打开光谱示例'),'text')}`)
     case 'browse':return $('file').click()
     case 'example':return guarded(()=>{modal.close();example()})

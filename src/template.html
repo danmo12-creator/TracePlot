@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-SCRIPT_HASH' blob:; worker-src blob:; font-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Extract data from scientific figures, compare simulations and export an auditable research bundle. Works entirely offline.">
 <title>TracePlot · Figure digitizer</title>
 <style>/* STYLE */</style>
@@ -29,9 +29,14 @@
 </main>
 <div class="popup" id="menu" hidden></div>
 <div id="notice" role="status" hidden></div>
-<input id="file" type="file" accept=".png,.jpg,.jpeg,.webp,.json" hidden>
+<input id="file" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.json" hidden>
 <input id="reference" type="file" accept=".csv,.txt,.tsv,.dat" hidden>
 <dialog id="modal"></dialog>
+<!-- PDF.js 6.5.438, Copyright 2024 Mozilla Foundation. Distributed under the Apache License 2.0.
+PDFJS_LICENSE
+-->
+<script id="pdfApi" type="application/octet-stream">PDFJS_API</script>
+<script id="pdfWorker" type="application/octet-stream">PDFJS_WORKER</script>
 <script type="module">
 /* SCRIPT */
 </script>

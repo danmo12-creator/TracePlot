@@ -22,7 +22,7 @@ The calibrated X span in pixels is divided into `ceil(length / spacing)` interva
 1. Exclude masked rectangles. Compare each sampled pixel with the chosen RGB color using Euclidean distance. A tolerance of 56 is measured in RGB units.
 2. Group adjacent matching pixels into bands. Within each band use the weighted center of the sampled pixels along the Y axis. The pixel weight is `1 − distance² / (tolerance² + 1)`. The X coordinate stays on the requested scan line. Keep at most 24 bands per column.
 3. Use dynamic programming to find a path through columns with observations. Local cost penalizes poor color match and excessive width. Transition cost increases with absolute slope and its square. This encourages continuity through a same-colored legend, though a mask is more reliable.
-4. A scan without a match contributes a gap. The path can resume after the gap. No Y value is imputed. Multiple bands, unusually thick traces or weak matches trigger review.
+4. A scan without a match contributes a gap. The path can resume after the gap. No Y value is imputed. Multiple bands, unusually thick traces or weak matches trigger review. A contiguous run of single-band scans is also flagged when both ends adjoin two nearby bands. The proximity threshold is one sample spacing plus half the two widths and one pixel. A gap terminates the run. This heuristic cannot assign curve identity at a crossing.
 
 The tracer expects a single Y at each X. Crossings of identical colors, dotted lines, hysteresis loops, black axes and error bars require care. Separate branches manually. Narrow peaks can be missed at large spacings. Review points near extrema, endpoints and overlaps even when there is no flag.
 
@@ -80,9 +80,20 @@ The default build and tests use Node.js alone. For an optional end-to-end check,
 ```sh
 npm install --no-save --package-lock=false puppeteer-core
 node tools/browser-smoke.mjs
+node tools/pdf-smoke.mjs
 ```
 
 The test opens the committed HTML via a local file URL and writes downloads to a fresh subdirectory of `artifacts/`. It checks the demo, largest residual, undo, notes, the test figure and its reference, export, project reopening, viewport width at 390 px and absence of HTTP requests. To check the Chinese-first build instead, run `node build.mjs --zh TracePlot.local.html` followed by `node tools/browser-smoke.mjs TracePlot.local.html`.
+
+The PDF check builds synthetic files locally. It exercises page selection, reverse dragging, DPI changes, output size and color, cancellation, malformed input, a narrow viewport and a trace against the reference CSV. It also checks that no HTTP requests occur. Run `node tools/pdf-smoke.mjs TracePlot.local.html` for the Chinese build.
+
+## PDF rendering
+
+The preview is capped at 1,500 pixels on its longer side. The preview transform fills both integer canvas dimensions, so pointer fractions map to the rotated page without a rounding strip. At import, TracePlot rounds the bounds outward and renders at the selected dpi directly into a crop-sized canvas. Sampling still uses image pixels, so changing dpi can change the number of samples. Check ticks and lines against the original before measuring.
+
+The [bundled renderer](../vendor/pdfjs/README.md) runs locally and can fall back to the main thread on file URLs. Complex pages may take time. External font packs, character maps and optional WebAssembly decoders are not included. Images above 40 megapixels may be omitted. The importer blocks a page on recognized PDF.js image omission or decode warnings. Some missing content, fonts and substitutions may go unreported. Use a screenshot when the preview differs from the original.
+
+New PDF crops include optional `pdfSource` metadata in the version 1 project. The page is one-based. The crop's x and y are offsets from the top left of the rotated page at the selected dpi, in pixels. Width and height are stored as w and h. The record also stores the local filename, rotation in degrees and PDF.js version. Review this metadata before sharing.
 
 ## Practical limits
 
