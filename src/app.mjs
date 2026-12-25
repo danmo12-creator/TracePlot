@@ -46,10 +46,10 @@ function restore(from,to) {
   selected=-1;focusFlags=false;dirty=true
   render()
 }
-function setup(data,canvas,needsAxes=false) {
+function setup(data,canvas,needsAxes=false,pixels) {
   $('notice').hidden=true
   const next=calibration(data.axes)
-  const pixels=canvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,canvas.width,canvas.height)
+  pixels??=canvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,canvas.width,canvas.height)
   project=data;source=canvas;image=pixels;colors=palette(pixels);cal=next
   mode='select';active=0;history=[];future=[];draft=null;tab='data';selected=-1;dirty=false;hidden=false;focusFlags=false
   if(needsAxes) {

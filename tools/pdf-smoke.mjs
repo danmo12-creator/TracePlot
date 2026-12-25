@@ -1,4 +1,5 @@
 // Optional browser check. Use the same environment as tools/browser-smoke.mjs.
+import {deflateSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync,existsSync,readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
@@ -9,20 +10,28 @@ mkdirSync(out,{recursive:true})
 
 // No paper or fixture download. Page 1 is red. Page 2 has a centered blue
 // rectangle with a green margin that must not be included in the crop.
-function fixture(){
+function fixture(oversize=false){
   const stream=s=>`<< /Length ${s.length} >>\nstream\n${s}\nendstream`
   const page=n=>`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 720 480] /Resources << >> /Contents ${n} 0 R >>`
   const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>',
     page(4),stream('1 0 0 rg 0 0 720 480 re f'),page(6),
     stream('0 1 0 rg 0 0 720 480 re f 0 0 1 rg 170 110 380 260 re f')]
+  if(oversize){
+    // An otherwise valid 1-bit image above the 40 MP limit. Page 2 remains usable.
+    objects[2]=page(4).replace('/Resources << >>','/Resources << /XObject << /Scan 7 0 R >> >>')
+    objects[3]=stream('1 0 0 rg 0 0 720 480 re f q 720 0 0 480 0 0 cm /Scan Do Q')
+    const bytes=deflateSync(Buffer.alloc(6400*6400/8)).toString('latin1')
+    objects.push(stream(bytes).replace('/Length','/Type /XObject /Subtype /Image /Width 6400 /Height 6400 /BitsPerComponent 1 /ColorSpace /DeviceGray /Filter /FlateDecode /Length'))
+  }
   let pdf='%PDF-1.4\n',index='0000000000 65535 f \n'
   objects.forEach((o,i)=>{
     index+=String(pdf.length).padStart(10,'0')+' 00000 n \n'
     pdf+=`${i+1} 0 obj\n${o}\nendobj\n`
   })
-  return pdf+`xref\n0 7\n${index}trailer\n<< /Root 1 0 R /Size 7 >>\nstartxref\n${pdf.length}\n%%EOF\n`
+  return pdf+`xref\n0 ${objects.length+1}\n${index}trailer\n<< /Root 1 0 R /Size ${objects.length+1} >>\nstartxref\n${pdf.length}\n%%EOF\n`
 }
 writeFileSync(resolve(out,'pages.pdf'),fixture())
+writeFileSync(resolve(out,'oversize.pdf'),fixture(true),'latin1')
 writeFileSync(resolve(out,'broken.pdf'),'not a PDF')
 const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH,headless:true})
 console.log('Outputs',out)
@@ -42,6 +51,16 @@ try{
   const original=await p.title()
   await upload('broken.pdf')
   await p.waitForFunction(()=>document.querySelector('#error')?.textContent)
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('#modal:not([open])')
+  assert.equal(await p.title(),original)
+  await upload('oversize.pdf')
+  await p.waitForFunction(()=>/Import blocked|已阻止导入/.test(document.querySelector('#error')?.textContent))
+  assert.ok(await p.$('#pdfUse:disabled'))
+  assert.ok(await p.$('#pdfAll:disabled'))
+  await p.click('#pdfNext')
+  await p.waitForSelector('#pdfAll:enabled')
+  assert.equal(await p.$eval('#error',el=>el.textContent),'')
   await p.keyboard.press('Escape')
   await p.waitForSelector('#modal:not([open])')
   assert.equal(await p.title(),original)
@@ -81,6 +100,13 @@ try{
   const saved=resolve(out,'pages-p2.trace.json')
   for(let k=0;k<100&&!existsSync(saved);k++)await new Promise(r=>setTimeout(r,40))
   const data=JSON.parse(readFileSync(saved,'utf8'))
+  assert.equal(data.pdfSource.file,'pages.pdf')
+  assert.equal(data.pdfSource.page,2)
+  assert.equal(data.pdfSource.dpi,300)
+  assert.equal(data.pdfSource.rotation,0)
+  assert.equal(data.pdfSource.crop.w,W)
+  assert.equal(data.pdfSource.crop.h,H)
+  assert.ok(Math.abs(data.pdfSource.crop.x-750)<5&&Math.abs(data.pdfSource.crop.y-500)<5)
   const check=await p.evaluate(async url=>{
     const img=new Image()
     img.src=url

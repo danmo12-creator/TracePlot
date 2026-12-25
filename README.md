@@ -27,7 +27,11 @@ You have a screenshot from a paper and a table from a simulation. Where do the t
 
 Drop a local PDF, pick a page and drag around one panel, including both axes and their tick labels. Start at 300 dpi. Choose 150 dpi for large plots or 450 dpi for fine vector lines. Redraw the box if necessary, then select **Import selection** and check the calibration. **Cancel** keeps the current project.
 
-The browser renders the selection locally. Only the selected image and its page-based filename enter the project. The paper stays on your device. The file limit is 96 MiB and the crop must fit within 20 megapixels and 24–10,000 pixels per side. Increasing dpi cannot recover missing scan detail. For password-protected files, missing glyphs or incorrectly rendered images, close the dialog and paste a screenshot from your PDF viewer.
+The browser renders the selection locally. The project stores the crop, source filename, page number, rotation, dpi, crop bounds and PDF.js version. The paper stays on your device. The file limit is 96 MiB and the crop must fit within 20 megapixels and 24–10,000 pixels per side. Increasing dpi cannot recover missing scan detail. For password-protected files, missing glyphs or incorrectly rendered images, close the dialog and paste a screenshot from your PDF viewer.
+
+If PDF.js reports an omitted or undecodable image, TracePlot blocks that page. Choose another page or paste a screenshot. Always check the preview against the paper, especially fonts and fine lines. If your browser lacks the required PDF features, image import still works.
+
+When two nearby bands of the same color merge and separate again, the joined interval can be flagged for review. Check which branch the trace follows on both sides. Fully hidden values cannot be recovered from a raster.
 
 ## What travels with the data?
 

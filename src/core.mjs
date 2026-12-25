@@ -165,14 +165,29 @@ export function trace(image, axes, {color,tolerance,step}, mask=[]) {
     col.pick=pick
     pick=pick.prev
   }
+  // At a same-color crossing, two nearby bands can briefly become one.
+  // Flag the entire joined run, but never bridge a missing scan or a mask gap.
+  function nearPair(col,band){
+    if(!col||col.list.length<2)return false
+    const spacing=cal.w/n
+    return col.list.filter(b=>Math.abs(b.y-band.y)*cal.h<=spacing+(b.width+band.width)/2+1).length>=2
+  }
+  for(let i=0;i<columns.length;){
+    if(columns[i].list.length!==1){i++;continue}
+    const first=i
+    while(i<columns.length&&columns[i].list.length===1)i++
+    if(nearPair(columns[first-1],columns[first].pick)&&nearPair(columns[i],columns[i-1].pick)){
+      for(let j=first;j<i;j++)columns[j].joined=true
+    }
+  }
   // Measure thickness normal to the local tangent so steep slopes are not flagged by default.
   function thick(i,band){
     const l=columns[i-1],r=columns[i+1]
     const slope=l?.pick&&r?.pick?(r.pick.y-l.pick.y)*cal.h/((r.s-l.s)*cal.w):0
     return band.width/Math.hypot(1,slope)>16
   }
-  return columns.map(({s,pick,list},i)=>pick
-    ? {...cal.pixel(s,pick.y), kind:list.length>1 || thick(i,pick) || pick.penalty>.85?'check':'auto', width:pick.width}
+  return columns.map(({s,pick,list,joined},i)=>pick
+    ? {...cal.pixel(s,pick.y), kind:joined || list.length>1 || thick(i,pick) || pick.penalty>.85?'check':'auto', width:pick.width}
     : {s,kind:'gap'})
 }
 

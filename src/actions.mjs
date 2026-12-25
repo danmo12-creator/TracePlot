@@ -41,6 +41,12 @@ function validate(data,w,h) {
   const text=s=>typeof s==='string'&&s.length<=512
   ok(data.notes===undefined||(typeof data.notes==='string'&&data.notes.length<=4000))
   ok(data.version===1&&text(data.name)&&Array.isArray(data.curves)&&data.curves.length>=1&&data.curves.length<=100)
+  if(data.pdfSource!==undefined){
+    const s=data.pdfSource, r=s?.crop
+    ok(s&&text(s.file)&&text(s.pdfjs)&&Number.isSafeInteger(s.page)&&s.page>0)
+    ok([150,300,450].includes(s.dpi)&&[0,90,180,270].includes(s.rotation))
+    ok(r&&[r.x,r.y].every(v=>Number.isSafeInteger(v)&&v>=0)&&r.w===w&&r.h===h)
+  }
   const a=data.axes
   ok(Array.isArray(a.p)&&a.p.length===4&&a.p.every(p=>point(p)&&p.x>=0&&p.y>=0&&p.x<=w&&p.y<=h))
   for(const k of ['x','y'])ok(text(a[k].label)&&typeof a[k].log==='boolean')
@@ -54,12 +60,20 @@ function validate(data,w,h) {
   }
   delete data.pending
 }
-function importCanvas(canvas,name,data){
+function importCanvas(canvas,name,data,pdfSource){
   const {width:w,height:h}=canvas,isNew=!data
   if(data)validate(data,w,h)
-  else data={version:1,name,pending:true,mask:[],axes:{
-    p:frame(canvas.getContext('2d').getImageData(0,0,w,h)),x:{min:0,max:1,log:false,label:'X'},y:{min:0,max:1,log:false,label:'Y'}}}
-  guarded(()=>{setup(data,canvas,isNew);modal.close()})
+  guarded(()=>{
+    let pixels
+    if(isNew){
+      pixels=canvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h)
+      data={version:1,name,pending:true,mask:[],axes:{
+        p:frame(pixels),x:{min:0,max:1,log:false,label:'X'},y:{min:0,max:1,log:false,label:'Y'}}}
+      if(pdfSource)data.pdfSource=pdfSource
+    }
+    setup(data,canvas,isNew,pixels)
+    modal.close()
+  })
 }
 async function openFile(file){
   if(!file)return
